@@ -74,11 +74,11 @@ export default function MapaPuntos({
       const marker = L.marker([p.latitud, p.longitud], { icon: ICONO_PIN }).addTo(capa)
       const urlMaps = `https://www.google.com/maps/search/?api=1&query=${p.latitud},${p.longitud}`
       marker.bindPopup(
-        `<div style="min-width:180px;line-height:1.4">
-          <b>${escapeHtml(p.nombre)}</b><br/>
-          <span style="color:#4b5563">${escapeHtml(p.distrito)} · ${escapeHtml(p.direccion)}</span><br/>
-          <small>🕐 ${escapeHtml(p.horario)}</small><br/>
-          <a href="${urlMaps}" target="_blank" rel="noopener noreferrer" style="color:#059669;font-weight:600;text-decoration:underline;display:inline-block;margin-top:4px">Cómo llegar ↗</a>
+        `<div style="min-width:190px;line-height:1.45;font-size:13px">
+          <div style="font-weight:500;color:#171717">${escapeHtml(p.nombre)}</div>
+          <div style="color:#525252;font-size:12px;margin-top:2px">${escapeHtml(p.distrito)} · ${escapeHtml(p.direccion)}</div>
+          <div style="color:#737373;font-size:12px;margin-top:4px">Horario: ${escapeHtml(p.horario)}</div>
+          <a href="${urlMaps}" target="_blank" rel="noopener noreferrer" style="color:#166534;font-weight:500;font-size:12px;text-decoration:none;display:inline-block;margin-top:6px">Abrir en Google Maps ↗</a>
         </div>`,
       )
       marker.on('click', () => onSelectRef.current?.(p.id))
@@ -101,7 +101,7 @@ export default function MapaPuntos({
     <div className="relative">
       <div
         ref={contenedorRef}
-        className="z-0 h-80 w-full overflow-hidden rounded-xl border border-gray-200 lg:h-[360px]"
+        className="z-0 h-80 w-full overflow-hidden rounded-xl border border-ink/8 lg:h-96"
       />
       {puntoActivoId && puntos.length > 1 && (
         <button
@@ -111,7 +111,7 @@ export default function MapaPuntos({
             mapaRef.current?.closePopup()
             encuadrarTodos(puntos)
           }}
-          className="absolute right-3 top-3 z-[400] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-md hover:bg-gray-50"
+          className="absolute right-3 top-3 z-[400] rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-colors duration-150 hover:bg-subtle"
         >
           Ver todos los puntos
         </button>

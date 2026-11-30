@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import { LocateFixed, Search } from 'lucide-react'
 import { CENTRO_AREQUIPA, ICONO_PIN } from '../lib/mapa.js'
+import { BTN_SECONDARY, INPUT_CLASS } from './ui.jsx'
 
 function extraerDatosLugar(data) {
   const a = data?.address || {}
@@ -77,7 +79,6 @@ export default function SelectorMapa({ latitud, longitud, onSeleccionar }) {
       }
     }
 
-    // Actualiza coordenadas al instante mientras resuelve la dirección.
     callbackRef.current({ latitud: latNum, longitud: lngNum })
     setAviso('')
     setCargando(true)
@@ -114,14 +115,14 @@ export default function SelectorMapa({ latitud, longitud, onSeleccionar }) {
     elegirRef.current = elegirCoordenadas
   })
 
-  // Inicializar Leaflet una sola vez.
   useEffect(() => {
     const el = contenedorRef.current
     if (!el || mapaRef.current) return
 
     const latIni = Number(latitud)
     const lngIni = Number(longitud)
-    const tieneIni = Number.isFinite(latIni) && Number.isFinite(lngIni) && (latIni !== 0 || lngIni !== 0)
+    const tieneIni =
+      Number.isFinite(latIni) && Number.isFinite(lngIni) && (latIni !== 0 || lngIni !== 0)
     const centro = tieneIni ? [latIni, lngIni] : CENTRO_AREQUIPA
 
     const mapa = L.map(el, { zoomControl: true }).setView(centro, tieneIni ? 16 : 13)
@@ -159,12 +160,17 @@ export default function SelectorMapa({ latitud, longitud, onSeleccionar }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Sincronizar marcador cuando el usuario escribe lat/lng manualmente.
   useEffect(() => {
     const mapa = mapaRef.current
     const lat = Number(latitud)
     const lng = Number(longitud)
-    if (!mapa || latitud === '' || longitud === '' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (
+      !mapa ||
+      latitud === '' ||
+      longitud === '' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng)
+    ) {
       return
     }
     if (marcadorRef.current) {
@@ -224,52 +230,60 @@ export default function SelectorMapa({ latitud, longitud, onSeleccionar }) {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-gray-700">
-          Ubicación en el mapa (haz clic o arrastra el pin)
+        <span className="text-[13px] font-medium text-ink-secondary">
+          Ubicación en el mapa (clic o arrastra el marcador)
         </span>
         {cargando && (
-          <span className="text-xs font-medium text-emerald-600">
+          <span className="text-xs font-medium text-accent-ink">
             Obteniendo dirección…
           </span>
         )}
       </div>
 
       <div className="mb-2 flex flex-wrap gap-2">
-        <input
-          type="text"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void buscarLugar()
-            }
-          }}
-          placeholder="Buscar zona o parque (ej. Plaza Yanahuara, Arequipa)"
-          className="min-w-52 flex-1 rounded-lg border px-3 py-1.5 text-sm outline-none focus:border-emerald-500"
-        />
+        <div className="relative min-w-52 flex-1">
+          <Search
+            size={15}
+            strokeWidth={1.5}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+          />
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void buscarLugar()
+              }
+            }}
+            placeholder="Buscar zona o parque (ej. Plaza Yanahuara)"
+            className={`${INPUT_CLASS} pl-9`}
+          />
+        </div>
         <button
           type="button"
           onClick={() => void buscarLugar()}
-          className="rounded-lg border px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className={`${BTN_SECONDARY} px-3`}
         >
           Buscar
         </button>
         <button
           type="button"
           onClick={usarMiUbicacion}
-          className="rounded-lg border px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+          className={`${BTN_SECONDARY} px-3`}
         >
-          📍 Mi ubicación
+          <LocateFixed size={15} strokeWidth={1.5} className="text-ink-muted" />
+          Mi ubicación
         </button>
       </div>
 
       <div
         ref={contenedorRef}
-        className="z-0 h-72 w-full flex-1 overflow-hidden rounded-xl border border-gray-200 lg:min-h-[320px]"
+        className="z-0 h-72 w-full flex-1 overflow-hidden rounded-xl border border-ink/8 lg:min-h-80"
       />
 
-      {aviso && <p className="mt-1.5 text-xs text-amber-700">{aviso}</p>}
+      {aviso && <p className="mt-2 text-xs text-[#92400e]">{aviso}</p>}
     </div>
   )
 }
