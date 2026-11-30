@@ -1,5 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { leerSesion } from '../lib/auth.js'
+import { labelRol } from '../lib/formato.js'
+import { CARD_CLASS } from './ui.jsx'
 
 /** Protege rutas: exige sesión y, si se pasa `roles`, que el rol coincida. */
 export default function ProtectedRoute({ children, roles }) {
@@ -7,9 +9,9 @@ export default function ProtectedRoute({ children, roles }) {
   if (!accessToken || !user) return <Navigate to="/login" replace />
   if (roles && !roles.includes(user.rol)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <p className="rounded-xl bg-white px-6 py-4 text-gray-700 shadow">
-          Acceso denegado para tu rol ({user.rol}).
+      <div className="flex min-h-screen items-center justify-center bg-page px-4">
+        <p className={`${CARD_CLASS} px-6 py-4 text-sm text-ink-secondary`}>
+          Acceso no autorizado para el perfil {labelRol(user.rol)}.
         </p>
       </div>
     )
