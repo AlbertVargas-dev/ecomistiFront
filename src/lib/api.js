@@ -50,8 +50,11 @@ api.interceptors.response.use(
 
 export function mensajeError(error) {
   const m = error?.response?.data?.message
-  if (Array.isArray(m)) return m.join(', ')
-  return m || error?.message || 'Error de red. ¿Está el backend levantado?'
+  const texto = Array.isArray(m) ? m.join(', ') : m
+  if (typeof texto === 'string' && /qrCode must be a UUID/i.test(texto)) {
+    return 'El código QR ingresado no es válido. Verifica el código completo del ciudadano.'
+  }
+  return texto || error?.message || 'Error de red. ¿Está el backend levantado?'
 }
 
 /** Descarga el reporte de recolecciones en CSV o XLSX usando el cliente autenticado. */
