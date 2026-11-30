@@ -1,9 +1,15 @@
 /**
  * Formulario genérico de alta/edición para recursos admin
- * (puntos, vehículos, cooperativas, factores).
- * campos: [{ clave, label, tipo?, opciones?, placeholder? }]
+ * (vehículos, cooperativas, factores).
  */
 import { useState } from 'react'
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  INPUT_CLASS,
+  SELECT_CLASS,
+} from '../../components/ui.jsx'
 
 export default function FormCrud({
   titulo,
@@ -21,32 +27,29 @@ export default function FormCrud({
     if (ok !== false && !onCancelar) setForm(inicial)
   }
 
-  const input =
-    'mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500'
-
   return (
     <form
       onSubmit={submit}
       className={
         enModal
-          ? 'grid gap-3 md:grid-cols-2'
-          : 'mt-6 grid gap-3 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-2'
+          ? 'grid gap-4 md:grid-cols-2'
+          : `${CARD_CLASS} mb-6 grid gap-4 p-6 md:grid-cols-2`
       }
     >
       {!enModal && titulo && (
-        <h2 className="font-semibold text-gray-800 md:col-span-2">{titulo}</h2>
+        <h2 className="text-[15px] font-medium text-ink md:col-span-2">{titulo}</h2>
       )}
       {campos.map((c) => (
-        <label key={c.clave} className="text-sm font-medium text-gray-700">
+        <label key={c.clave} className="block text-[13px] font-medium text-ink-secondary">
           {c.label}
           {c.opciones ? (
             <select
               value={form[c.clave] ?? ''}
               onChange={(e) => setForm({ ...form, [c.clave]: e.target.value })}
-              className={input}
+              className={`${SELECT_CLASS} mt-1.5 w-full`}
             >
               {c.opciones.map((o) => (
-                <option key={o.value} value={o.value}>
+                <option key={String(o.value)} value={o.value}>
                   {o.label}
                 </option>
               ))}
@@ -64,24 +67,17 @@ export default function FormCrud({
               }
               placeholder={c.placeholder}
               required={c.required}
-              className={input}
+              className={`${INPUT_CLASS} mt-1.5`}
             />
           )}
         </label>
       ))}
-      <div className="flex gap-2 md:col-span-2">
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-        >
+      <div className="flex items-center gap-2 pt-1 md:col-span-2">
+        <button type="submit" className={BTN_PRIMARY}>
           Guardar
         </button>
         {onCancelar && (
-          <button
-            type="button"
-            onClick={onCancelar}
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={onCancelar} className={BTN_SECONDARY}>
             Cancelar
           </button>
         )}

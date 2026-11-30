@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero, labelRol } from '../../lib/formato.js'
+import {
+  AlertBanner,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  StatCard,
+} from '../../components/ui.jsx'
 
 /** EcoPuntos: resumen de emisión + top clientes por saldo. */
 export default function EcoPuntos() {
@@ -22,49 +30,66 @@ export default function EcoPuntos() {
   const top = [...clientes]
     .sort((a, b) => b.puntosActuales - a.puntosActuales)
     .slice(0, 5)
+  const maxPts = Math.max(1, top[0]?.puntosActuales || 1)
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">EcoPuntos</h1>
-      <p className="text-sm text-gray-500">Emisión y saldos del sistema</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
+      <PageHeader
+        titulo="EcoPuntos"
+        descripcion="Emisión y saldos vigentes en el programa"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-3">
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Puntos emitidos (período)</p>
-          <p className="mt-1 text-3xl font-bold text-gray-900">
-            {resumen?.totalPuntosEmitidos ?? '—'}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Clientes activos</p>
-          <p className="mt-1 text-3xl font-bold text-gray-900">
-            {resumen?.totalClientes ?? '—'}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Ofertas activas</p>
-          <p className="mt-1 text-3xl font-bold text-gray-900">
-            {resumen?.ofertasActivas ?? '—'}
-          </p>
-        </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard
+          etiqueta="Puntos emitidos en el período"
+          valor={formatEntero(resumen?.totalPuntosEmitidos)}
+          unidad="pts"
+          destacado
+        />
+        <StatCard
+          etiqueta="Clientes activos"
+          valor={formatEntero(resumen?.totalClientes)}
+        />
+        <StatCard
+          etiqueta="Recompensas activas"
+          valor={formatEntero(resumen?.ofertasActivas)}
+        />
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-gray-800">Top clientes por saldo</h2>
-        <ul className="mt-3 space-y-2 text-sm text-gray-700">
-          {top.map((c) => (
-            <li key={c.id} className="flex justify-between border-b py-2 last:border-0">
-              <span>
-                {c.nombres} {c.apellidos} <span className="text-gray-400">({c.rol})</span>
-              </span>
-              <b className="text-emerald-600">{c.puntosActuales} pts</b>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <section className={`${CARD_CLASS} mt-6 p-6`}>
+        <h2 className="text-[15px] font-medium text-ink">Top clientes por saldo</h2>
+        {top.length === 0 ? (
+          <EmptyState>Sin clientes con saldo registrado</EmptyState>
+        ) : (
+          <ul className="mt-5 space-y-4">
+            {top.map((c, idx) => {
+              const pct = Math.max(4, Math.round((c.puntosActuales / maxPts) * 100))
+              return (
+                <li key={c.id}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-medium text-ink">
+                      {c.nombres} {c.apellidos}{' '}
+                      <span className="font-normal text-ink-muted">
+                        · {labelRol(c.rol)}
+                      </span>
+                    </span>
+                    <span className="font-mono text-xs font-medium tabular-nums text-accent-ink">
+                      {formatEntero(c.puntosActuales)} pts
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                    <div
+                      className={`h-full rounded-full ${idx === 0 ? 'bg-accent' : 'bg-ink/25'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

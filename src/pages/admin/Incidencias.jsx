@@ -1,7 +1,22 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatFechaHora, labelEstadoIncidencia } from '../../lib/formato.js'
+import {
+  AlertBanner,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  SELECT_CLASS,
+  StatusBadge,
+} from '../../components/ui.jsx'
 
 const ESTADOS = ['ABIERTA', 'EN_REVISION', 'RESUELTA']
+
+const TONO_ESTADO = {
+  ABIERTA: 'error',
+  EN_REVISION: 'aviso',
+  RESUELTA: 'ok',
+}
 
 export default function Incidencias() {
   const [incidencias, setIncidencias] = useState([])
@@ -38,39 +53,50 @@ export default function Incidencias() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Incidencias</h1>
-      <p className="text-sm text-gray-500">Reportes de ciudadanos y recolectores</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      <div className="mt-6 space-y-4">
-        {incidencias.map((i) => (
-          <div key={i.id} className="rounded-2xl bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold text-gray-800">{i.tipo}</p>
-                <p className="text-sm text-gray-500">{i.descripcion}</p>
-                <p className="mt-1 text-xs text-gray-400">
-                  {i.usuario?.nombres} {i.usuario?.apellidos} ·{' '}
-                  {new Date(i.createdAt).toLocaleString('es-PE')}
-                </p>
-              </div>
-              <select
-                value={i.estado}
-                onChange={(e) => cambiarEstado(i.id, e.target.value)}
-                className="rounded-lg border px-2 py-1.5 text-sm"
+      <PageHeader
+        titulo="Incidencias"
+        descripcion="Reportes enviados por ciudadanos y recolectores"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {incidencias.length === 0 && !error ? (
+          <EmptyState>Sin incidencias reportadas</EmptyState>
+        ) : (
+          <ul className="divide-y divide-ink/6">
+            {incidencias.map((i) => (
+              <li
+                key={i.id}
+                className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 transition-colors duration-150 hover:bg-page"
               >
-                {ESTADOS.map((e) => (
-                  <option key={e} value={e}>
-                    {e}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        ))}
-        {incidencias.length === 0 && !error && (
-          <p className="text-sm text-gray-400">Sin incidencias reportadas.</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-ink">{i.tipo}</p>
+                    <StatusBadge tono={TONO_ESTADO[i.estado] || 'neutral'}>
+                      {labelEstadoIncidencia(i.estado)}
+                    </StatusBadge>
+                  </div>
+                  <p className="mt-1 text-sm text-ink-secondary">{i.descripcion}</p>
+                  <p className="mt-2 text-xs text-ink-muted">
+                    {i.usuario?.nombres} {i.usuario?.apellidos} ·{' '}
+                    <span className="tabular-nums">{formatFechaHora(i.createdAt)}</span>
+                  </p>
+                </div>
+                <select
+                  aria-label="Cambiar estado de incidencia"
+                  value={i.estado}
+                  onChange={(e) => cambiarEstado(i.id, e.target.value)}
+                  className={`${SELECT_CLASS} h-8 text-xs`}
+                >
+                  {ESTADOS.map((e) => (
+                    <option key={e} value={e}>
+                      {labelEstadoIncidencia(e)}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>

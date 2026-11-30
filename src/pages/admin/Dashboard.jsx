@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
 import { api, exportarReporte, mensajeError } from '../../lib/api.js'
 import { guardarCache, leerCache } from '../../lib/cache.js'
+import { formatEntero, formatKg } from '../../lib/formato.js'
 import GraficoTendencia from '../../components/GraficoTendencia.jsx'
 import MapaCalor from '../../components/MapaCalor.jsx'
 import TablaEntregas from '../../components/TablaEntregas.jsx'
+import {
+  AlertBanner,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  INPUT_CLASS,
+  PageHeader,
+  StatCard,
+} from '../../components/ui.jsx'
 
 function fechaLocal(offsetDias = 0) {
   const d = new Date()
@@ -11,31 +22,13 @@ function fechaLocal(offsetDias = 0) {
   return d.toISOString().slice(0, 10)
 }
 
-function Tarjeta({ titulo, valor, unidad, delta, icono }) {
-  const positivo = delta != null && delta >= 0
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-gray-500">{titulo}</p>
-          <p className="mt-1 text-3xl font-bold text-gray-900">
-            {valor?.toLocaleString('es-PE') ?? '—'}{' '}
-            <span className="text-base font-medium text-gray-500">{unidad}</span>
-          </p>
-        </div>
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-600">
-          {icono}
-        </span>
-      </div>
-      {delta != null ? (
-        <p className={`mt-2 text-xs ${positivo ? 'text-emerald-600' : 'text-red-500'}`}>
-          {positivo ? '↑' : '↓'} {Math.abs(delta)}% vs período anterior
-        </p>
-      ) : (
-        <p className="mt-2 text-xs text-gray-400">Sin datos del período anterior</p>
-      )}
-    </div>
-  )
+function textoDelta(delta) {
+  if (delta == null) return { texto: 'Sin comparación con período anterior', tono: 'muted' }
+  const positivo = delta >= 0
+  return {
+    texto: `${positivo ? '+' : '-'}${Math.abs(delta)}% vs período anterior`,
+    tono: positivo ? 'positive' : 'negative',
+  }
 }
 
 export default function Dashboard() {
@@ -49,7 +42,6 @@ export default function Dashboard() {
   const [cargando, setCargando] = useState(false)
 
   const obtenerDatos = useCallback(async () => {
-    // Caché de 30 s: entrar 5-6 veces al panel no repite las 4 llamadas.
     const clave = `panel:${desde}:${hasta}`
     const cacheado = leerCache(clave)
     if (cacheado) return cacheado
@@ -101,100 +93,115 @@ export default function Dashboard() {
     }
   }, [obtenerDatos, aplicarResultado])
 
+  const dResiduos = textoDelta(resumen?.deltaPct?.residuosKg)
+  const dReciclable = textoDelta(resumen?.deltaPct?.reciclableKg)
+  const dPuntos = textoDelta(resumen?.deltaPct?.ecoPuntos)
+
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Resumen General</h1>
-          <p className="text-sm text-gray-500">
-            Gestión de residuos sólidos municipales{' '}
-            <span className="text-emerald-600">●</span>
-          </p>
-        </div>
-        <form
-          className="flex items-center gap-2 text-sm"
-          onSubmit={(e) => {
-            e.preventDefault()
-            cargar()
-          }}
-        >
-          <span className="text-gray-500">Período:</span>
-          <input
-            type="date"
-            value={desde}
-            onChange={(e) => setDesde(e.target.value)}
-            className="rounded-lg border px-2 py-1.5"
-          />
-          <span>–</span>
-          <input
-            type="date"
-            value={hasta}
-            onChange={(e) => setHasta(e.target.value)}
-            className="rounded-lg border px-2 py-1.5"
-          />
-          <button
-            type="submit"
-            disabled={cargando}
-            className="rounded-lg bg-emerald-600 px-4 py-1.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+      <PageHeader
+        titulo="Resumen general"
+        descripcion="Gestión de residuos sólidos municipales en Arequipa"
+        acciones={
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              cargar()
+            }}
           >
-            {cargando ? 'Cargando…' : 'Aplicar'}
-          </button>
-        </form>
-      </div>
+            <input
+              type="date"
+              aria-label="Fecha inicial"
+              value={desde}
+              onChange={(e) => setDesde(e.target.value)}
+              className={`${INPUT_CLASS} w-auto font-mono text-xs tabular-nums`}
+            />
+            <span className="text-xs text-ink-muted">a</span>
+            <input
+              type="date"
+              aria-label="Fecha final"
+              value={hasta}
+              onChange={(e) => setHasta(e.target.value)}
+              className={`${INPUT_CLASS} w-auto font-mono text-xs tabular-nums`}
+            />
+            <button type="submit" disabled={cargando} className={BTN_PRIMARY}>
+              {cargando ? 'Cargando…' : 'Aplicar'}
+            </button>
+          </form>
+        }
+      />
 
-      {error && (
-        <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-          {error}
-        </p>
-      )}
+      <AlertBanner tipo="error">{error}</AlertBanner>
 
-      <div className="grid gap-5 md:grid-cols-3">
-        <Tarjeta
-          titulo="Residuos recolectados"
-          valor={resumen?.totalKg}
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard
+          etiqueta="Residuos recolectados"
+          valor={resumen?.totalKg != null ? formatKg(resumen.totalKg) : '—'}
           unidad="kg"
-          delta={resumen?.deltaPct?.residuosKg}
-          icono="🗑"
+          detalle={dResiduos.texto}
+          tonoDetalle={dResiduos.tono}
         />
-        <Tarjeta
-          titulo="Material reciclable"
-          valor={resumen?.materialReciclableKg}
+        <StatCard
+          etiqueta="Material reciclable"
+          valor={
+            resumen?.materialReciclableKg != null
+              ? formatKg(resumen.materialReciclableKg)
+              : '—'
+          }
           unidad="kg"
-          delta={resumen?.deltaPct?.reciclableKg}
-          icono="♻"
+          detalle={dReciclable.texto}
+          tonoDetalle={dReciclable.tono}
+          destacado
         />
-        <Tarjeta
-          titulo="EcoPuntos emitidos"
-          valor={resumen?.totalPuntosEmitidos}
+        <StatCard
+          etiqueta="EcoPuntos emitidos"
+          valor={formatEntero(resumen?.totalPuntosEmitidos)}
           unidad="pts"
-          delta={resumen?.deltaPct?.ecoPuntos}
-          icono="◐"
+          detalle={dPuntos.texto}
+          tonoDetalle={dPuntos.tono}
         />
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-800">Tendencia de Recolección</h2>
-          <div className="mt-4">
-            <GraficoTendencia serie={serie} />
+      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <section className={`${CARD_CLASS} p-6 lg:col-span-8`}>
+          <div className="mb-4">
+            <h2 className="text-[15px] font-medium text-ink">
+              Tendencia de recolección
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Kilogramos diarios por categoría y total recolectado
+            </p>
           </div>
-        </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-800">Mapa de Calor</h2>
-          <p className="text-xs text-gray-400">Zonas de mayor recolección</p>
-          <div className="mt-4">
-            <MapaCalor puntos={puntos} />
+          <GraficoTendencia serie={serie} />
+        </section>
+
+        <section className={`${CARD_CLASS} p-6 lg:col-span-4`}>
+          <div className="mb-4">
+            <h2 className="text-[15px] font-medium text-ink">
+              Zonas de mayor recolección
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Puntos de EcoReciclaje ordenados por volumen
+            </p>
           </div>
-        </div>
+          <MapaCalor puntos={puntos} />
+        </section>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-gray-800">Recolecciones Recientes</h2>
-          <div className="flex gap-2">
+      <section className={`${CARD_CLASS} mt-6 overflow-hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/8 px-6 py-4">
+          <div>
+            <h2 className="text-[15px] font-medium text-ink">
+              Recolecciones recientes
+            </h2>
+            <p className="text-xs text-ink-muted">Últimas entregas validadas en el sistema</p>
+          </div>
+          <div className="flex items-center gap-2">
             {['csv', 'xlsx'].map((formato) => (
               <button
                 key={formato}
+                type="button"
                 onClick={async () => {
                   try {
                     await exportarReporte(formato)
@@ -202,22 +209,22 @@ export default function Dashboard() {
                     setError(mensajeError(err))
                   }
                 }}
-                className="rounded-lg border px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                className={`${BTN_SECONDARY} h-8 px-3 text-xs`}
               >
+                <Download size={14} strokeWidth={1.5} className="text-ink-muted" />
                 Exportar {formato.toUpperCase()}
               </button>
             ))}
           </div>
         </div>
-        <div className="mt-4">
-          <TablaEntregas entregas={entregas} />
-        </div>
-      </div>
+        <TablaEntregas entregas={entregas} />
+      </section>
 
-      <p className="mt-4 text-xs text-gray-400">
-        Clientes totales: {resumen?.totalClientes ?? '—'} · Entregas del período:{' '}
-        {resumen?.totalEntregas ?? '—'} · Ofertas activas: {resumen?.ofertasActivas ?? '—'}
-      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-xs tabular-nums text-ink-muted">
+        <span>Clientes totales: {formatEntero(resumen?.totalClientes)}</span>
+        <span>Entregas del período: {formatEntero(resumen?.totalEntregas)}</span>
+        <span>Recompensas activas: {formatEntero(resumen?.ofertasActivas)}</span>
+      </div>
     </div>
   )
 }

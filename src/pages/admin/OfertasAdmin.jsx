@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero, labelRol } from '../../lib/formato.js'
 import Modal from '../../components/Modal.jsx'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  EmptyState,
+  INPUT_CLASS,
+  PageHeader,
+  SELECT_CLASS,
+  StatusBadge,
+} from '../../components/ui.jsx'
 
 const VACIO = {
   titulo: '',
@@ -25,24 +38,26 @@ function FormOferta({ inicial, textoBoton, onGuardar, onCancelar, enModal = fals
       onSubmit={submit}
       className={
         enModal
-          ? 'grid gap-3 md:grid-cols-2'
-          : 'mt-6 grid gap-3 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-2'
+          ? 'grid gap-4 md:grid-cols-2'
+          : `${CARD_CLASS} mb-6 grid gap-4 p-6 md:grid-cols-2`
       }
     >
       {!enModal && (
-        <h2 className="font-semibold text-gray-800 md:col-span-2">Nueva recompensa</h2>
+        <h2 className="text-[15px] font-medium text-ink md:col-span-2">
+          Nueva recompensa
+        </h2>
       )}
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Título
         <input
           value={form.titulo}
           onChange={(e) => setForm({ ...form, titulo: e.target.value })}
           required
-          className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+          className={`${INPUT_CLASS} mt-1.5`}
           placeholder="Vale de mercado"
         />
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Costo (puntos)
         <input
           type="number"
@@ -50,67 +65,58 @@ function FormOferta({ inicial, textoBoton, onGuardar, onCancelar, enModal = fals
           required
           value={form.costoPuntos}
           onChange={(e) => setForm({ ...form, costoPuntos: e.target.value })}
-          className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+          className={`${INPUT_CLASS} mt-1.5 font-mono tabular-nums`}
           placeholder="100"
         />
       </label>
-      <label className="text-sm font-medium text-gray-700 md:col-span-2">
+      <label className="block text-[13px] font-medium text-ink-secondary md:col-span-2">
         Descripción
         <input
           value={form.descripcion}
           onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
           required
-          className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+          className={`${INPUT_CLASS} mt-1.5`}
           placeholder="Vale canjeable en mercados afiliados"
         />
       </label>
-      <label className="text-sm font-medium text-gray-700">
-        ¿Quién la ve?
+      <label className="block text-[13px] font-medium text-ink-secondary">
+        Dirigido a
         <select
           value={form.dirigidoA}
           onChange={(e) => setForm({ ...form, dirigidoA: e.target.value })}
-          className="mt-1 w-full rounded-lg border px-3 py-2"
+          className={`${SELECT_CLASS} mt-1.5 w-full`}
         >
           <option value="CIUDADANO">Solo ciudadanos</option>
           <option value="URBANIZACION">Solo urbanizaciones</option>
         </select>
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Stock (vacío = ilimitado)
         <input
           type="number"
           min="0"
           value={form.stockDisponible}
           onChange={(e) => setForm({ ...form, stockDisponible: e.target.value })}
-          className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+          className={`${INPUT_CLASS} mt-1.5 font-mono tabular-nums`}
           placeholder="50"
         />
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Vigencia del voucher (días)
         <input
           type="number"
           min="1"
           value={form.diasVigenciaVoucher}
-          onChange={(e) =>
-            setForm({ ...form, diasVigenciaVoucher: e.target.value })
-          }
-          className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+          onChange={(e) => setForm({ ...form, diasVigenciaVoucher: e.target.value })}
+          className={`${INPUT_CLASS} mt-1.5 font-mono tabular-nums`}
         />
       </label>
-      <div className="flex gap-2 md:col-span-2">
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-        >
+      <div className="flex items-center gap-2 pt-1 md:col-span-2">
+        <button type="submit" className={BTN_PRIMARY}>
           {textoBoton}
         </button>
         {onCancelar && (
-          <button
-            type="button"
-            onClick={onCancelar}
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={onCancelar} className={BTN_SECONDARY}>
             Cancelar
           </button>
         )}
@@ -119,10 +125,6 @@ function FormOferta({ inicial, textoBoton, onGuardar, onCancelar, enModal = fals
   )
 }
 
-/**
- * Admin: crear y editar recompensas (en modal). `dirigidoA` decide quién la ve:
- * solo CIUDADANO o solo URBANIZACION (el otro rol nunca la ve).
- */
 export default function OfertasAdmin() {
   const [ofertas, setOfertas] = useState([])
   const [editando, setEditando] = useState(null)
@@ -132,9 +134,7 @@ export default function OfertasAdmin() {
 
   async function cargar() {
     try {
-      const { data } = await api.get('/admin/ofertas', {
-        params: { take: 50 },
-      })
+      const { data } = await api.get('/admin/ofertas', { params: { take: 50 } })
       setOfertas(data)
     } catch (err) {
       setError(mensajeError(err))
@@ -170,10 +170,10 @@ export default function OfertasAdmin() {
       }
       if (idEdicion) {
         await api.patch(`/admin/ofertas/${idEdicion}`, payload)
-        setMsg('Recompensa actualizada.')
+        setMsg('Recompensa actualizada')
       } else {
         await api.post('/admin/ofertas', payload)
-        setMsg('Recompensa creada. Solo la verá el público elegido.')
+        setMsg('Recompensa creada. Solo será visible para el público elegido.')
       }
       setEditando(null)
       cargar()
@@ -190,16 +190,12 @@ export default function OfertasAdmin() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Recompensas</h1>
-      <p className="text-sm text-gray-500">
-        Creá una recompensa y elegí quién la ve (ciudadanos o urbanizaciones)
-      </p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
+      <PageHeader
+        titulo="Recompensas"
+        descripcion="Crea beneficios canjeables por EcoPuntos y define a qué perfil se muestran"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
 
       <FormOferta
         inicial={VACIO}
@@ -238,30 +234,52 @@ export default function OfertasAdmin() {
         )}
       </Modal>
 
-      <div className="mt-6 space-y-3">
-        {ofertas.map((o) => (
-          <div key={o.id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
-            <div>
-              <p className="font-medium text-gray-800">{o.titulo}</p>
-              <p className="text-sm text-gray-500">
-                {o.costoPuntos} pts · {o.dirigidoA} · {o.activo ? 'Activa' : 'Inactiva'}
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                setErrorModal('')
-                setEditando(o.id)
-              }}
-              className="text-sm font-medium text-emerald-600"
-            >
-              Editar
-            </button>
-          </div>
-        ))}
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {ofertas.length === 0 ? (
+          <EmptyState>No hay recompensas registradas</EmptyState>
+        ) : (
+          <ul className="divide-y divide-ink/6">
+            {ofertas.map((o) => (
+              <li
+                key={o.id}
+                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors duration-150 hover:bg-page"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-ink">{o.titulo}</p>
+                    <StatusBadge tono={o.activo ? 'ok' : 'neutral'}>
+                      {o.activo ? 'Activa' : 'Inactiva'}
+                    </StatusBadge>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-secondary">
+                    <span className="font-mono font-medium tabular-nums text-accent-ink">
+                      {formatEntero(o.costoPuntos)} pts
+                    </span>{' '}
+                    · {labelRol(o.dirigidoA)}
+                    {o.stockDisponible != null
+                      ? ` · Stock ${formatEntero(o.stockDisponible)}`
+                      : ' · Stock ilimitado'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorModal('')
+                    setEditando(o.id)
+                  }}
+                  className={BTN_GHOST}
+                >
+                  Editar
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <p className="mt-4 text-xs text-gray-400">
-        Nota: para desactivar o borrar, editar desde API o crear una nueva versión.
+      <p className="mt-4 text-xs text-ink-muted">
+        Para desactivar o retirar una recompensa, edítala desde la API o crea una nueva
+        versión.
       </p>
     </div>
   )

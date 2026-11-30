@@ -1,13 +1,37 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero } from '../../lib/formato.js'
 import Modal from '../../components/Modal.jsx'
 import FormCrud from './FormCrud.jsx'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 const CAMPOS = [
   { clave: 'placa', label: 'Placa', required: true, placeholder: 'ABC-123' },
-  { clave: 'tipo', label: 'Tipo', required: true, placeholder: 'Camion' },
-  { clave: 'capacidadKg', label: 'Capacidad (kg)', tipo: 'number', required: true, placeholder: '500' },
-  { clave: 'activo', label: 'Estado', opciones: [{ value: true, label: 'Activo' }, { value: false, label: 'Inactivo' }] },
+  { clave: 'tipo', label: 'Tipo', required: true, placeholder: 'Camión' },
+  {
+    clave: 'capacidadKg',
+    label: 'Capacidad (kg)',
+    tipo: 'number',
+    required: true,
+    placeholder: '500',
+  },
+  {
+    clave: 'activo',
+    label: 'Estado',
+    opciones: [
+      { value: true, label: 'Activo' },
+      { value: false, label: 'Inactivo' },
+    ],
+  },
 ]
 
 export default function Vehiculos() {
@@ -59,7 +83,7 @@ export default function Vehiculos() {
       }
       if (idEdicion) await api.patch(`/admin/vehiculos/${idEdicion}`, payload)
       else await api.post('/admin/vehiculos', payload)
-      setMsg(idEdicion ? 'Vehículo actualizado.' : 'Vehículo creado.')
+      setMsg(idEdicion ? 'Vehículo actualizado' : 'Vehículo registrado')
       setEditando(null)
       cargar()
       return true
@@ -88,14 +112,12 @@ export default function Vehiculos() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Vehículos</h1>
-      <p className="text-sm text-gray-500">Flota asignada a recolectores</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
+      <PageHeader
+        titulo="Vehículos"
+        descripcion="Flota operativa asignada a recolectores"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
 
       <FormCrud
         titulo="Nuevo vehículo"
@@ -126,51 +148,63 @@ export default function Vehiculos() {
         />
       </Modal>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Placa</th>
-              <th className="px-5 py-3">Tipo</th>
-              <th className="px-5 py-3">Capacidad (kg)</th>
-              <th className="px-5 py-3">Recolector</th>
-              <th className="px-5 py-3">Estado</th>
-              <th className="px-5 py-3"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {vehiculos.map((v) => (
-              <tr key={v.id} className="border-t text-gray-700">
-                <td className="px-5 py-3 font-mono font-semibold">{v.placa}</td>
-                <td className="px-5 py-3">{v.tipo}</td>
-                <td className="px-5 py-3">{v.capacidadKg}</td>
-                <td className="px-5 py-3">
-                  {v.recolector ? `${v.recolector.nombres} ${v.recolector.apellidos}` : '—'}
-                </td>
-                <td className="px-5 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      v.activo ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
-                    }`}
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {vehiculos.length === 0 ? (
+          <EmptyState>No hay vehículos registrados</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Placa</th>
+                  <th className={TH_CLASS}>Tipo</th>
+                  <th className={`${TH_CLASS} text-right`}>Capacidad (kg)</th>
+                  <th className={TH_CLASS}>Recolector</th>
+                  <th className={TH_CLASS}>Estado</th>
+                  <th className={`${TH_CLASS} text-right`}>Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {vehiculos.map((v) => (
+                  <tr
+                    key={v.id}
+                    className="transition-colors duration-150 hover:bg-page"
                   >
-                    {v.activo ? 'Activo' : 'Inactivo'}
-                  </span>
-                </td>
-                <td className="px-5 py-3">
-                  <button
-                    onClick={() => {
-                      setErrorModal('')
-                      setEditando(v.id)
-                    }}
-                    className="text-sm font-medium text-emerald-600"
-                  >
-                    Editar
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <td className={`${TD_CLASS} font-mono font-medium text-ink`}>
+                      {v.placa}
+                    </td>
+                    <td className={TD_CLASS}>{v.tipo}</td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums text-ink`}>
+                      {formatEntero(v.capacidadKg)}
+                    </td>
+                    <td className={TD_CLASS}>
+                      {v.recolector
+                        ? `${v.recolector.nombres} ${v.recolector.apellidos}`
+                        : '—'}
+                    </td>
+                    <td className={TD_CLASS}>
+                      <StatusBadge tono={v.activo ? 'ok' : 'neutral'}>
+                        {v.activo ? 'Activo' : 'Inactivo'}
+                      </StatusBadge>
+                    </td>
+                    <td className={`${TD_CLASS} text-right`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErrorModal('')
+                          setEditando(v.id)
+                        }}
+                        className={BTN_GHOST}
+                      >
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

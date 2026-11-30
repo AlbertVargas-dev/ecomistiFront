@@ -1,7 +1,26 @@
 import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { api, mensajeError } from '../../lib/api.js'
+import {
+  formatEntero,
+  formatFecha,
+  formatKg,
+  labelEstadoVoucher,
+  labelResiduo,
+  labelRol,
+} from '../../lib/formato.js'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
-/** Lista y detalle de clientes (ciudadanos + urbanizaciones). */
 export default function Ciudadanos() {
   const [clientes, setClientes] = useState([])
   const [detalle, setDetalle] = useState(null)
@@ -36,121 +55,184 @@ export default function Ciudadanos() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Ciudadanos</h1>
-      <p className="text-sm text-gray-500">
-        Clientes con sus puntos, kg acumulados y recompensas
-      </p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
+      <PageHeader
+        titulo="Ciudadanos"
+        descripcion="Clientes registrados con su saldo de EcoPuntos, kilogramos y vouchers"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Cliente</th>
-              <th className="px-5 py-3">Rol</th>
-              <th className="px-5 py-3">Puntos</th>
-              <th className="px-5 py-3">Kg acumulados</th>
-              <th className="px-5 py-3">Entregas</th>
-              <th className="px-5 py-3">Vouchers</th>
-              <th className="px-5 py-3"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {clientes.map((c) => (
-              <tr key={c.id} className="border-t text-gray-700">
-                <td className="px-5 py-3">
-                  <p className="font-medium">{c.nombres} {c.apellidos}</p>
-                  <p className="text-xs text-gray-400">{c.email}</p>
-                </td>
-                <td className="px-5 py-3">{c.rol}</td>
-                <td className="px-5 py-3 font-semibold text-emerald-600">
-                  {c.puntosActuales}
-                </td>
-                <td className="px-5 py-3">{c.totalKg?.toFixed(1)} kg</td>
-                <td className="px-5 py-3">{c.totalEntregas}</td>
-                <td className="px-5 py-3">{c.totalVouchers}</td>
-                <td className="px-5 py-3">
-                  <button
-                    onClick={() => verDetalle(c.id)}
-                    className="text-sm font-medium text-emerald-600"
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {clientes.length === 0 ? (
+          <EmptyState>No hay ciudadanos registrados</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Cliente</th>
+                  <th className={TH_CLASS}>Perfil</th>
+                  <th className={`${TH_CLASS} text-right`}>Puntos</th>
+                  <th className={`${TH_CLASS} text-right`}>Kg acumulados</th>
+                  <th className={`${TH_CLASS} text-right`}>Entregas</th>
+                  <th className={`${TH_CLASS} text-right`}>Vouchers</th>
+                  <th className={`${TH_CLASS} text-right`}>Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {clientes.map((c) => (
+                  <tr
+                    key={c.id}
+                    className={`transition-colors duration-150 hover:bg-page ${
+                      detalle?.id === c.id ? 'bg-accent-soft/45' : ''
+                    }`}
                   >
-                    Ver detalle
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <td className={TD_CLASS}>
+                      <p className="font-medium text-ink">
+                        {c.nombres} {c.apellidos}
+                      </p>
+                      <p className="text-xs text-ink-muted">{c.email}</p>
+                    </td>
+                    <td className={TD_CLASS}>
+                      <StatusBadge tono="neutral">{labelRol(c.rol)}</StatusBadge>
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono font-medium tabular-nums text-accent-ink`}>
+                      {formatEntero(c.puntosActuales)}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums text-ink`}>
+                      {formatKg(c.totalKg)} kg
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums`}>
+                      {formatEntero(c.totalEntregas)}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums`}>
+                      {formatEntero(c.totalVouchers)}
+                    </td>
+                    <td className={`${TD_CLASS} text-right`}>
+                      <button
+                        type="button"
+                        onClick={() => verDetalle(c.id)}
+                        className={BTN_GHOST}
+                      >
+                        Ver detalle
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex items-center gap-2">
         <button
+          type="button"
           disabled={skip === 0}
           onClick={() => setSkip(Math.max(0, skip - TAKE))}
-          className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50"
+          className={`${BTN_SECONDARY} h-8 px-3 text-xs`}
         >
-          ← Anterior
+          <ChevronLeft size={14} strokeWidth={1.5} />
+          Anterior
         </button>
         <button
+          type="button"
           disabled={clientes.length < TAKE}
           onClick={() => setSkip(skip + TAKE)}
-          className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50"
+          className={`${BTN_SECONDARY} h-8 px-3 text-xs`}
         >
-          Siguiente →
+          Siguiente
+          <ChevronRight size={14} strokeWidth={1.5} />
         </button>
       </div>
 
       {detalle && (
-        <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between">
+        <section className={`${CARD_CLASS} mt-6 p-6`}>
+          <div className="flex items-start justify-between gap-4 border-b border-ink/8 pb-4">
             <div>
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-medium text-ink">
                 {detalle.nombres} {detalle.apellidos}
               </h2>
-              <p className="text-sm text-gray-500">
-                {detalle.email} · {detalle.rol} · {detalle.totalKg.toFixed(1)} kg ·{' '}
-                {detalle.puntosActuales} puntos
+              <p className="mt-1 text-sm text-ink-secondary">
+                {detalle.email} · {labelRol(detalle.rol)} ·{' '}
+                <span className="font-mono tabular-nums text-ink">
+                  {formatKg(detalle.totalKg)} kg
+                </span>{' '}
+                ·{' '}
+                <span className="font-mono tabular-nums text-accent-ink">
+                  {formatEntero(detalle.puntosActuales)} pts
+                </span>
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setDetalle(null)}
-              className="text-sm text-gray-400"
+              aria-label="Cerrar detalle"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors duration-150 hover:bg-subtle hover:text-ink"
             >
-              ✕ Cerrar
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
 
-          <h3 className="mt-5 font-semibold text-gray-800">Kg por tipo</h3>
-          <ul className="mt-2 space-y-1 text-sm text-gray-600">
-            {detalle.kgPorTipo.map((k) => (
-              <li key={k.tipoResiduo}>
-                {k.tipoResiduo}: <b>{k.kg.toFixed(1)} kg</b> ({k.puntos} pts)
-              </li>
-            ))}
-          </ul>
+          <div className="mt-5 grid gap-6 md:grid-cols-3">
+            <div>
+              <h3 className="text-xs font-medium text-ink-muted">Kilogramos por tipo</h3>
+              <ul className="mt-3 space-y-2 text-sm text-ink-secondary">
+                {detalle.kgPorTipo.length === 0 && (
+                  <li className="text-ink-muted">Sin entregas</li>
+                )}
+                {detalle.kgPorTipo.map((k) => (
+                  <li key={k.tipoResiduo} className="flex justify-between gap-2">
+                    <span className="text-ink">{labelResiduo(k.tipoResiduo)}</span>
+                    <span className="font-mono text-xs tabular-nums">
+                      {formatKg(k.kg)} kg · {formatEntero(k.puntos)} pts
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <h3 className="mt-5 font-semibold text-gray-800">Últimas entregas</h3>
-          <ul className="mt-2 space-y-1 text-sm text-gray-600">
-            {detalle.entregas.map((e) => (
-              <li key={e.id}>
-                {new Date(e.fechaCaptura).toLocaleDateString('es-PE')} ·{' '}
-                {e.detalles.map((d) => `${d.tipoResiduo} ${d.pesoKg}kg`).join(', ')} · +
-                {e.puntosTotales} pts
-              </li>
-            ))}
-          </ul>
+            <div>
+              <h3 className="text-xs font-medium text-ink-muted">Últimas entregas</h3>
+              <ul className="mt-3 space-y-2 text-sm text-ink-secondary">
+                {detalle.entregas.length === 0 && (
+                  <li className="text-ink-muted">Sin entregas recientes</li>
+                )}
+                {detalle.entregas.map((e) => (
+                  <li key={e.id} className="text-xs leading-5">
+                    <span className="font-mono tabular-nums text-ink-muted">
+                      {formatFecha(e.fechaCaptura)}
+                    </span>{' '}
+                    ·{' '}
+                    {e.detalles
+                      .map((d) => `${labelResiduo(d.tipoResiduo)} ${formatKg(d.pesoKg)} kg`)
+                      .join(', ')}{' '}
+                    ·{' '}
+                    <span className="font-mono font-medium text-accent-ink">
+                      +{formatEntero(e.puntosTotales)} pts
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <h3 className="mt-5 font-semibold text-gray-800">Vouchers</h3>
-          <ul className="mt-2 space-y-1 text-sm text-gray-600">
-            {detalle.vouchers.map((v) => (
-              <li key={v.id}>
-                {v.oferta?.titulo} · {v.codigoVoucher} · {v.estado}
-              </li>
-            ))}
-          </ul>
-        </div>
+            <div>
+              <h3 className="text-xs font-medium text-ink-muted">Vouchers</h3>
+              <ul className="mt-3 space-y-2 text-xs text-ink-secondary">
+                {detalle.vouchers.length === 0 && (
+                  <li className="text-ink-muted">Sin vouchers emitidos</li>
+                )}
+                {detalle.vouchers.map((v) => (
+                  <li key={v.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-ink">{v.oferta?.titulo}</span>
+                    <span className="shrink-0 font-mono text-ink-muted">
+                      {v.codigoVoucher} · {labelEstadoVoucher(v.estado)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
       )}
     </div>
   )

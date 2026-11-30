@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero, formatFechaHora } from '../../lib/formato.js'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  BTN_PRIMARY,
+  CARD_CLASS,
+  EmptyState,
+  INPUT_CLASS,
+  PageHeader,
+  SELECT_CLASS,
+  StatusBadge,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 export default function Personal() {
   const [personal, setPersonal] = useState([])
@@ -82,116 +96,124 @@ export default function Personal() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Personal</h1>
-      <p className="text-sm text-gray-500">Recolectores y su última actividad</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
+      <PageHeader
+        titulo="Personal"
+        descripcion="Recolectores habilitados, cooperativa asignada y actividad reciente"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
       {pinCreado && (
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          Recolector creado. PIN inicial (mostrar una sola vez):{' '}
-          <b className="font-mono text-base">{pinCreado}</b>
-        </p>
+        <AlertBanner tipo="aviso">
+          Recolector creado. PIN inicial (se muestra una sola vez):{' '}
+          <span className="ml-1 rounded bg-surface px-2 py-0.5 font-mono text-sm font-medium text-ink">
+            {pinCreado}
+          </span>
+        </AlertBanner>
       )}
 
       <form
         onSubmit={crear}
-        className="mt-6 grid gap-3 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-3"
+        className={`${CARD_CLASS} mb-6 grid gap-4 p-6 md:grid-cols-3`}
       >
-        <h2 className="font-semibold text-gray-800 md:col-span-3">
+        <h2 className="text-[15px] font-medium text-ink md:col-span-3">
           Nuevo recolector
         </h2>
         {[
-          ['dni', 'DNI (8 dígitos)', '72882624'],
-          ['nombres', 'Nombres', 'Carlos'],
-          ['apellidos', 'Apellidos', 'Quispe'],
-          ['telefono', 'Teléfono (opcional)', '954123456'],
-          ['zonaCamion', 'Zona/Camión (opcional)', 'Camión 03 - Zona Norte'],
-          ['pin', 'PIN 6 dígitos (vacío = autogenerar)', '123456'],
-        ].map(([campo, label, ejemplo]) => (
-          <label key={campo} className="text-sm font-medium text-gray-700">
+          ['dni', 'DNI (8 dígitos)', '72882624', true],
+          ['nombres', 'Nombres', 'Carlos', false],
+          ['apellidos', 'Apellidos', 'Quispe', false],
+          ['telefono', 'Teléfono (opcional)', '954123456', true],
+          ['zonaCamion', 'Zona o camión (opcional)', 'Camión 03 - Zona Norte', false],
+          ['pin', 'PIN 6 dígitos (vacío = autogenerar)', '123456', true],
+        ].map(([campo, label, ejemplo, mono]) => (
+          <label key={campo} className="block text-[13px] font-medium text-ink-secondary">
             {label}
             <input
               value={form[campo]}
               onChange={(e) => setForm({ ...form, [campo]: e.target.value })}
               placeholder={ejemplo}
               required={['dni', 'nombres', 'apellidos'].includes(campo)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+              className={`${INPUT_CLASS} mt-1.5 ${mono ? 'font-mono tabular-nums' : ''}`}
             />
           </label>
         ))}
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700 md:col-span-3"
-        >
-          Crear recolector
-        </button>
+        <div className="pt-1 md:col-span-3">
+          <button type="submit" className={BTN_PRIMARY}>
+            Crear recolector
+          </button>
+        </div>
       </form>
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Nombre</th>
-              <th className="px-5 py-3">DNI</th>
-              <th className="px-5 py-3">Zona/Camión</th>
-              <th className="px-5 py-3">Cooperativa</th>
-              <th className="px-5 py-3">Entregas</th>
-              <th className="px-5 py-3">Última entrega</th>
-              <th className="px-5 py-3">Estado</th>
-              <th className="px-5 py-3">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {personal.map((p) => (
-              <tr key={p.id} className="border-t text-gray-700">
-                <td className="px-5 py-3 font-medium">
-                  {p.nombres} {p.apellidos}
-                </td>
-                <td className="px-5 py-3">{p.dni}</td>
-                <td className="px-5 py-3">{p.zonaCamion || '—'}</td>
-                <td className="px-5 py-3">
-                  <select
-                    value={p.cooperativaId ?? ''}
-                    onChange={(e) => asignarCooperativa(p, e.target.value)}
-                    className="rounded-lg border px-2 py-1 text-sm"
+
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {personal.length === 0 ? (
+          <EmptyState>No hay recolectores registrados</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Nombre</th>
+                  <th className={TH_CLASS}>DNI</th>
+                  <th className={TH_CLASS}>Zona / camión</th>
+                  <th className={TH_CLASS}>Cooperativa</th>
+                  <th className={`${TH_CLASS} text-right`}>Entregas</th>
+                  <th className={TH_CLASS}>Última entrega</th>
+                  <th className={TH_CLASS}>Estado</th>
+                  <th className={`${TH_CLASS} text-right`}>Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {personal.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="transition-colors duration-150 hover:bg-page"
                   >
-                    <option value="">Sin cooperativa</option>
-                    {cooperativas.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-5 py-3">{p.totalEntregas}</td>
-                <td className="px-5 py-3">
-                  {p.ultimaEntrega
-                    ? new Date(p.ultimaEntrega).toLocaleString('es-PE')
-                    : '—'}
-                </td>
-                <td className="px-5 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      p.activo
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-red-100 text-red-600'
-                    }`}
-                  >
-                    {p.activo ? 'Activo' : 'Revocado'}
-                  </span>
-                </td>
-                <td className="px-5 py-3">
-                  <button
-                    onClick={() => cambiarEstado(p)}
-                    className="text-sm font-medium text-emerald-600"
-                  >
-                    {p.activo ? 'Revocar' : 'Reactivar'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <td className={`${TD_CLASS} whitespace-nowrap font-medium text-ink`}>
+                      {p.nombres} {p.apellidos}
+                    </td>
+                    <td className={`${TD_CLASS} font-mono text-xs tabular-nums`}>
+                      {p.dni}
+                    </td>
+                    <td className={TD_CLASS}>{p.zonaCamion || '—'}</td>
+                    <td className={TD_CLASS}>
+                      <select
+                        value={p.cooperativaId ?? ''}
+                        onChange={(e) => asignarCooperativa(p, e.target.value)}
+                        className={`${SELECT_CLASS} h-8 text-xs`}
+                      >
+                        <option value="">Sin cooperativa</option>
+                        {cooperativas.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums`}>
+                      {formatEntero(p.totalEntregas)}
+                    </td>
+                    <td className={`${TD_CLASS} whitespace-nowrap tabular-nums`}>
+                      {p.ultimaEntrega ? formatFechaHora(p.ultimaEntrega) : '—'}
+                    </td>
+                    <td className={TD_CLASS}>
+                      <StatusBadge tono={p.activo ? 'ok' : 'error'}>
+                        {p.activo ? 'Activo' : 'Revocado'}
+                      </StatusBadge>
+                    </td>
+                    <td className={`${TD_CLASS} text-right`}>
+                      <button
+                        type="button"
+                        onClick={() => cambiarEstado(p)}
+                        className={BTN_GHOST}
+                      >
+                        {p.activo ? 'Revocar' : 'Reactivar'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )
