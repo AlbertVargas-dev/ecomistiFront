@@ -1,7 +1,20 @@
 import { useEffect, useState } from 'react'
+import { Clock, MapPin } from 'lucide-react'
 import { api, mensajeError } from '../../lib/api.js'
 import Modal from '../../components/Modal.jsx'
 import SelectorMapa from '../../components/SelectorMapa.jsx'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  EmptyState,
+  INPUT_CLASS,
+  PageHeader,
+  SELECT_CLASS,
+  StatusBadge,
+} from '../../components/ui.jsx'
 
 const VACIO = {
   nombre: '',
@@ -15,12 +28,7 @@ const VACIO = {
 
 function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false }) {
   const [form, setForm] = useState(inicial)
-  const [nombreEditadoManual, setNombreEditadoManual] = useState(
-    Boolean(inicial.nombre),
-  )
-
-  const input =
-    'mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500'
+  const [nombreEditadoManual, setNombreEditadoManual] = useState(Boolean(inicial.nombre))
 
   function alSeleccionarEnMapa({
     latitud,
@@ -35,9 +43,7 @@ function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false
       longitud,
       ...(distrito ? { distrito } : {}),
       ...(direccion ? { direccion } : {}),
-      ...(!nombreEditadoManual && sugerenciaNombre
-        ? { nombre: sugerenciaNombre }
-        : {}),
+      ...(!nombreEditadoManual && sugerenciaNombre ? { nombre: sugerenciaNombre } : {}),
     }))
   }
 
@@ -56,15 +62,15 @@ function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false
       className={
         enModal
           ? 'grid gap-6 lg:grid-cols-2'
-          : 'mt-6 grid gap-6 rounded-2xl bg-white p-5 shadow-sm lg:grid-cols-2'
+          : `${CARD_CLASS} mb-6 grid gap-6 p-6 lg:grid-cols-2`
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {!enModal && (
-          <h2 className="font-semibold text-gray-800 sm:col-span-2">Nuevo punto</h2>
+          <h2 className="text-[15px] font-medium text-ink sm:col-span-2">Nuevo punto</h2>
         )}
 
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Nombre
           <input
             value={form.nombre}
@@ -74,30 +80,30 @@ function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false
             }}
             required
             placeholder="Parque Bolognesi - Paucarpata"
-            className={input}
+            className={`${INPUT_CLASS} mt-1.5`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Distrito
           <input
             value={form.distrito}
             onChange={(e) => setForm({ ...form, distrito: e.target.value })}
             required
             placeholder="Paucarpata"
-            className={input}
+            className={`${INPUT_CLASS} mt-1.5`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+        <label className="block text-[13px] font-medium text-ink-secondary sm:col-span-2">
           Dirección
           <input
             value={form.direccion}
             onChange={(e) => setForm({ ...form, direccion: e.target.value })}
             required
             placeholder="Av. Jesús 123"
-            className={input}
+            className={`${INPUT_CLASS} mt-1.5`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Latitud
           <input
             type="number"
@@ -106,10 +112,10 @@ function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false
             onChange={(e) => setForm({ ...form, latitud: e.target.value })}
             required
             placeholder="-16.409047"
-            className={input}
+            className={`${INPUT_CLASS} mt-1.5 font-mono tabular-nums`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Longitud
           <input
             type="number"
@@ -118,44 +124,37 @@ function FormPunto({ inicial, textoBoton, onGuardar, onCancelar, enModal = false
             onChange={(e) => setForm({ ...form, longitud: e.target.value })}
             required
             placeholder="-71.537451"
-            className={input}
+            className={`${INPUT_CLASS} mt-1.5 font-mono tabular-nums`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Horario
           <input
             value={form.horario}
             onChange={(e) => setForm({ ...form, horario: e.target.value })}
             required
-            placeholder="Martes y Jueves 08:00 - 11:00"
-            className={input}
+            placeholder="Martes y jueves 08:00 - 11:00"
+            className={`${INPUT_CLASS} mt-1.5`}
           />
         </label>
-        <label className="text-sm font-medium text-gray-700">
+        <label className="block text-[13px] font-medium text-ink-secondary">
           Estado
           <select
             value={String(form.activo)}
             onChange={(e) => setForm({ ...form, activo: e.target.value === 'true' })}
-            className={input}
+            className={`${SELECT_CLASS} mt-1.5 w-full`}
           >
             <option value="true">Activo</option>
             <option value="false">Inactivo</option>
           </select>
         </label>
 
-        <div className="flex gap-2 pt-1 sm:col-span-2">
-          <button
-            type="submit"
-            className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-          >
+        <div className="flex items-center gap-2 pt-1 sm:col-span-2">
+          <button type="submit" className={BTN_PRIMARY}>
             {textoBoton}
           </button>
           {onCancelar && (
-            <button
-              type="button"
-              onClick={onCancelar}
-              className="rounded-lg border px-4 py-2 text-sm"
-            >
+            <button type="button" onClick={onCancelar} className={BTN_SECONDARY}>
               Cancelar
             </button>
           )}
@@ -214,7 +213,7 @@ export default function Puntos() {
       }
       if (idEdicion) await api.patch(`/admin/puntos-encuentro/${idEdicion}`, payload)
       else await api.post('/admin/puntos-encuentro', payload)
-      setMsg(idEdicion ? 'Punto actualizado.' : 'Punto creado.')
+      setMsg(idEdicion ? 'Punto actualizado' : 'Punto creado')
       setEditando(null)
       cargar()
       return true
@@ -230,20 +229,16 @@ export default function Puntos() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Puntos de EcoReciclaje</h1>
-      <p className="text-sm text-gray-500">
-        Selecciona un punto en el mapa para completar su ubicación automáticamente
-      </p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
+      <PageHeader
+        titulo="Puntos de EcoReciclaje"
+        descripcion="Selecciona una ubicación en el mapa para completar distrito y dirección automáticamente"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
 
       <FormPunto
         inicial={VACIO}
-        textoBoton="Guardar"
+        textoBoton="Guardar punto"
         onGuardar={(form) => guardar(form)}
       />
 
@@ -280,25 +275,51 @@ export default function Puntos() {
         )}
       </Modal>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {puntos.map((p) => (
-          <div key={p.id} className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800">{p.nombre}</h2>
-            <p className="text-sm text-gray-500">{p.distrito} · {p.direccion}</p>
-            <p className="mt-2 text-sm text-gray-600">🕐 {p.horario}</p>
-            <p className="text-xs text-gray-400">📍 {p.latitud}, {p.longitud}</p>
-            <button
-              onClick={() => {
-                setErrorModal('')
-                setEditando(p.id)
-              }}
-              className="mt-3 text-sm font-medium text-emerald-600"
-            >
-              Editar
-            </button>
-          </div>
-        ))}
-      </div>
+      {puntos.length === 0 ? (
+        <div className={CARD_CLASS}>
+          <EmptyState>No hay puntos de EcoReciclaje registrados</EmptyState>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {puntos.map((p) => (
+            <div key={p.id} className={`${CARD_CLASS} flex flex-col justify-between p-5`}>
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="text-[15px] font-medium text-ink">{p.nombre}</h2>
+                  <StatusBadge tono={p.activo ? 'ok' : 'neutral'} vivo={p.activo}>
+                    {p.activo ? 'Activo' : 'Inactivo'}
+                  </StatusBadge>
+                </div>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  {p.distrito} · {p.direccion}
+                </p>
+                <div className="mt-4 space-y-1.5 text-xs text-ink-muted">
+                  <p className="flex items-center gap-2 text-ink-secondary">
+                    <Clock size={14} strokeWidth={1.5} className="shrink-0 text-ink-muted" />
+                    {p.horario}
+                  </p>
+                  <p className="flex items-center gap-2 font-mono tabular-nums">
+                    <MapPin size={14} strokeWidth={1.5} className="shrink-0 text-ink-muted" />
+                    {Number(p.latitud).toFixed(5)}, {Number(p.longitud).toFixed(5)}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 border-t border-ink/6 pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorModal('')
+                    setEditando(p.id)
+                  }}
+                  className={`${BTN_GHOST} -ml-2.5`}
+                >
+                  Editar
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

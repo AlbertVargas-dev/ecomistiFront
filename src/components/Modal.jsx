@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { X } from 'lucide-react'
+import { AlertBanner } from './ui.jsx'
 
 /** Modal reutilizable para formularios de edición (cierra con Esc o al hacer clic fuera). */
 export default function Modal({
@@ -22,33 +24,29 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
       onClick={onCerrar}
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
     >
       <div
-        className={`max-h-[90vh] w-full ${ancho} overflow-y-auto rounded-2xl bg-white p-6 shadow-xl`}
+        className={`animate-dialog-enter max-h-[90vh] w-full ${ancho} overflow-y-auto rounded-2xl border border-ink/8 bg-surface p-6 shadow-[0_8px_24px_rgba(0,0,0,0.12)]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b pb-3">
-          <h2 className="text-lg font-semibold text-gray-800">{titulo}</h2>
+        <div className="flex items-center justify-between border-b border-ink/8 pb-4">
+          <h2 className="text-base font-medium text-ink">{titulo}</h2>
           <button
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"
-            className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors duration-150 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
           >
-            ✕
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
-        {error && (
-          <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-        <div className="mt-4">{children}</div>
+        {error && <AlertBanner tipo="error" className="mt-4 mb-0">{error}</AlertBanner>}
+        <div className="mt-5">{children}</div>
       </div>
     </div>
   )

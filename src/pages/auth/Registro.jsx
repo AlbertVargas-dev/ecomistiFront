@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, mensajeError } from '../../lib/api.js'
 import { guardarSesion } from '../../lib/auth.js'
 import { useAuth } from '../../context/useAuth.js'
+import { MarcaEcoMisti } from '../../components/MarcaEcoMisti.jsx'
+import {
+  AlertBanner,
+  BTN_PRIMARY,
+  CARD_CLASS,
+  INPUT_CLASS,
+  SELECT_CLASS,
+} from '../../components/ui.jsx'
 
 /**
- * Registro público (spec §4/§11): el rol lo fija el endpoint, nunca el body.
+ * Registro público: el rol lo fija el endpoint, nunca el body.
  * `tipo`: 'ciudadano' | 'urbanizacion'
  */
 export default function Registro({ tipo }) {
@@ -24,8 +32,9 @@ export default function Registro({ tipo }) {
     direccionUrbanizacion: '',
   })
   const [urbanizaciones, setUrbanizaciones] = useState([])
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
 
-  // Solo urbanización: listar existentes para el selector
   useEffect(() => {
     if (tipo !== 'urbanizacion') return
     fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/urbanizaciones`)
@@ -33,8 +42,6 @@ export default function Registro({ tipo }) {
       .then(setUrbanizaciones)
       .catch(() => {})
   }, [tipo])
-  const [error, setError] = useState('')
-  const [cargando, setCargando] = useState(false)
 
   const esCiudadano = tipo === 'ciudadano'
 
@@ -56,7 +63,6 @@ export default function Registro({ tipo }) {
         aceptoTerminos: form.aceptoTerminos,
       }
       if (!esCiudadano) {
-        // Representante legal: indicar a qué urbanización pertenece.
         if (form.urbanizacionId) {
           payload.urbanizacionId = form.urbanizacionId
         } else {
@@ -66,7 +72,7 @@ export default function Registro({ tipo }) {
       }
       const { data } = await api.post(endpoint, payload)
       guardarSesion(data)
-      recargarSesion() // sin esto, el Layout seguía mostrando la sesión anterior (admin)
+      recargarSesion()
       navigate('/panel')
     } catch (err) {
       setError(mensajeError(err))
@@ -75,45 +81,41 @@ export default function Registro({ tipo }) {
     }
   }
 
-  const campo = (clave, label, props = {}) => (
-    <label className="block text-sm font-medium text-gray-700">
+  const campo = (clave, label, { mono = false, ...props } = {}) => (
+    <label className="block text-[13px] font-medium text-ink-secondary">
       {label}
       <input
         value={form[clave]}
         onChange={(e) => setForm({ ...form, [clave]: e.target.value })}
-        className="mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500"
+        className={`${INPUT_CLASS} mt-1.5 h-10 ${mono ? 'font-mono tabular-nums' : ''}`}
         {...props}
       />
     </label>
   )
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-emerald-50 px-4 py-8">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl"
-      >
-        <div className="mb-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-2xl text-white">
-            ♻
-          </span>
-          <h1 className="mt-3 text-xl font-bold text-gray-800">
-            {esCiudadano ? 'Registro de ciudadano' : 'Registro de urbanización'}
-          </h1>
-          <p className="text-sm text-gray-500">
-            {esCiudadano
-              ? 'Creá tu cuenta para acumular EcoPuntos'
-              : 'Creá la cuenta de tu urbanización'}
-          </p>
+    <div className="flex min-h-screen items-center justify-center bg-page px-4 py-10">
+      <form onSubmit={onSubmit} className={`${CARD_CLASS} w-full max-w-lg p-6 sm:p-8`}>
+        <div className="mb-6 flex items-center gap-3">
+          <MarcaEcoMisti size={28} />
+          <div>
+            <p className="text-sm font-semibold text-ink">EcoMisti</p>
+            <p className="text-xs text-ink-muted">Arequipa, Perú</p>
+          </div>
         </div>
 
-        {error && (
-          <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-            {error}
-          </p>
-        )}
+        <h1 className="text-xl font-medium tracking-[-0.015em] text-ink">
+          {esCiudadano ? 'Registro de ciudadano' : 'Registro de urbanización'}
+        </h1>
+        <p className="mt-1 text-sm text-ink-secondary">
+          {esCiudadano
+            ? 'Crea tu cuenta para registrar entregas y acumular EcoPuntos'
+            : 'Crea la cuenta del representante de tu urbanización'}
+        </p>
 
-        <div className="space-y-4">
+        {error && <AlertBanner tipo="error" className="mt-5 mb-0">{error}</AlertBanner>}
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {campo('nombres', 'Nombres', { required: true, placeholder: 'Juan Carlos' })}
           {campo('apellidos', 'Apellidos', { required: true, placeholder: 'Pérez Gómez' })}
           {campo('dni', 'DNI (8 dígitos)', {
@@ -121,42 +123,53 @@ export default function Registro({ tipo }) {
             pattern: '\\d{8}',
             title: 'El DNI debe tener 8 dígitos',
             placeholder: '72882624',
+            inputMode: 'numeric',
+            mono: true,
           })}
-          {campo('email', 'Correo electrónico', {
-            type: 'email',
-            required: true,
-            placeholder: 'usuario@correo.pe',
-          })}
-          {campo('password', 'Contraseña (mín. 8, letras y números)', {
-            type: 'password',
-            required: true,
-            minLength: 8,
-            pattern: '^(?=.*[A-Za-z])(?=.*\\d).+$',
-            title: 'Mínimo 8 caracteres con letras y números',
-            placeholder: 'Secreto123',
-          })}
-          {campo('telefono', 'Teléfono (opcional, 9 dígitos)', {
+          {campo('telefono', 'Teléfono (opcional)', {
             placeholder: '954123456',
             pattern: '9\\d{8}',
             title: '9 dígitos comenzando con 9',
+            inputMode: 'numeric',
+            mono: true,
           })}
+          <div className="sm:col-span-2">
+            {campo('email', 'Correo electrónico', {
+              type: 'email',
+              required: true,
+              placeholder: 'usuario@correo.pe',
+            })}
+          </div>
+          <div className="sm:col-span-2">
+            {campo('password', 'Contraseña (mín. 8 caracteres, letras y números)', {
+              type: 'password',
+              required: true,
+              minLength: 8,
+              pattern: '^(?=.*[A-Za-z])(?=.*\\d).+$',
+              title: 'Mínimo 8 caracteres con letras y números',
+              placeholder: '••••••••',
+            })}
+          </div>
         </div>
 
         {!esCiudadano && (
-          <div className="space-y-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
-            <p className="text-sm font-semibold text-gray-700">
-              ¿A qué urbanización pertenece?
-            </p>
-            <label className="block text-sm font-medium text-gray-700">
+          <div className="mt-5 space-y-4 rounded-xl border border-ink/8 bg-page p-4">
+            <p className="text-sm font-medium text-ink">Datos de la urbanización</p>
+            <label className="block text-[13px] font-medium text-ink-secondary">
               Urbanización existente
               <select
                 value={form.urbanizacionId}
                 onChange={(e) =>
-                  setForm({ ...form, urbanizacionId: e.target.value, nombreUrbanizacion: '', direccionUrbanizacion: '' })
+                  setForm({
+                    ...form,
+                    urbanizacionId: e.target.value,
+                    nombreUrbanizacion: '',
+                    direccionUrbanizacion: '',
+                  })
                 }
-                className="mt-1 w-full rounded-lg border bg-white px-3 py-2 outline-none focus:border-emerald-500"
+                className={`${SELECT_CLASS} mt-1.5 h-10 w-full`}
               >
-                <option value="">— Nueva urbanización —</option>
+                <option value="">Nueva urbanización</option>
                 {urbanizaciones.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nombre}
@@ -165,44 +178,43 @@ export default function Registro({ tipo }) {
               </select>
             </label>
             {!form.urbanizacionId && (
-              <>
+              <div className="space-y-4">
                 {campo('nombreUrbanizacion', 'Nombre de la urbanización', {
                   required: !form.urbanizacionId,
                   placeholder: 'Urb. Los Jardines de Paucarpata',
                 })}
-                {campo('direccionUrbanizacion', 'Dirección de la urbanización', {
+                {campo('direccionUrbanizacion', 'Dirección', {
                   placeholder: 'Av. Jesús 123, Paucarpata',
                 })}
-              </>
+              </div>
             )}
           </div>
         )}
 
-        <label className="mt-5 flex items-start gap-2 text-sm text-gray-600">
+        <label className="mt-5 flex items-start gap-2.5 text-sm text-ink-secondary">
           <input
             type="checkbox"
             required
             checked={form.aceptoTerminos}
-            onChange={(e) =>
-              setForm({ ...form, aceptoTerminos: e.target.checked })
-            }
-            className="mt-1"
+            onChange={(e) => setForm({ ...form, aceptoTerminos: e.target.checked })}
+            className="mt-1 h-4 w-4 rounded border-ink/20 accent-accent"
           />
-          Acepto el tratamiento de mis datos personales (Ley 29733)
+          <span>Acepto el tratamiento de mis datos personales (Ley 29733)</span>
         </label>
 
         <button
           type="submit"
           disabled={cargando}
-          className="mt-6 w-full rounded-lg bg-emerald-600 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+          className={`${BTN_PRIMARY} mt-6 h-10 w-full`}
         >
           {cargando ? 'Registrando…' : 'Crear cuenta'}
         </button>
-        <p className="mt-4 text-center text-sm text-gray-500">
-          ¿Ya tenés cuenta?{' '}
-          <a href="/login" className="font-medium text-emerald-600">
+
+        <p className="mt-5 text-center text-sm text-ink-secondary">
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login" className="font-medium text-accent-ink hover:underline">
             Iniciar sesión
-          </a>
+          </Link>
         </p>
       </form>
     </div>

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero, formatFecha, labelResiduo } from '../../lib/formato.js'
 import FormCrud from './FormCrud.jsx'
+import {
+  AlertBanner,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 const CAMPOS = [
   {
@@ -12,7 +21,11 @@ const CAMPOS = [
     ],
   },
   { clave: 'factor', label: 'Puntos por kg', tipo: 'number', required: true, placeholder: '10' },
-  { clave: 'vigenteDesde', label: 'Vigente desde (vacío = hoy)', placeholder: '2026-11-07T00:00:00.000Z' },
+  {
+    clave: 'vigenteDesde',
+    label: 'Vigente desde (vacío = hoy)',
+    placeholder: '2026-11-07T00:00:00.000Z',
+  },
 ]
 
 export default function Factores() {
@@ -49,7 +62,7 @@ export default function Factores() {
         factor: Number(form.factor),
         vigenteDesde: form.vigenteDesde || undefined,
       })
-      setMsg('Factor creado. Los factores nunca se editan: se versionan.')
+      setMsg('Factor creado. Los factores no se sobrescriben: se versionan por fecha.')
       cargar()
     } catch (err) {
       setError(mensajeError(err))
@@ -58,16 +71,12 @@ export default function Factores() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Factores de Puntos</h1>
-      <p className="text-sm text-gray-500">
-        Conversión kg → puntos, versionada por fecha de captura
-      </p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
+      <PageHeader
+        titulo="Factores de puntos"
+        descripcion="Equivalencia de kilogramos a EcoPuntos, versionada por fecha de captura"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
 
       <FormCrud
         titulo="Nuevo factor"
@@ -76,27 +85,40 @@ export default function Factores() {
         onGuardar={guardar}
       />
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Tipo</th>
-              <th className="px-5 py-3">Puntos/kg</th>
-              <th className="px-5 py-3">Vigente desde</th>
-            </tr>
-          </thead>
-          <tbody>
-            {factores.map((f) => (
-              <tr key={f.id} className="border-t text-gray-700">
-                <td className="px-5 py-3">{f.tipoResiduo}</td>
-                <td className="px-5 py-3 font-semibold">{Number(f.factor)}</td>
-                <td className="px-5 py-3">
-                  {new Date(f.vigenteDesde).toLocaleDateString('es-PE')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {factores.length === 0 ? (
+          <EmptyState>No hay factores registrados</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Tipo de residuo</th>
+                  <th className={`${TH_CLASS} text-right`}>Puntos por kg</th>
+                  <th className={TH_CLASS}>Vigente desde</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {factores.map((f) => (
+                  <tr
+                    key={f.id}
+                    className="transition-colors duration-150 hover:bg-page"
+                  >
+                    <td className={`${TD_CLASS} font-medium text-ink`}>
+                      {labelResiduo(f.tipoResiduo)}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono font-medium tabular-nums text-accent-ink`}>
+                      {formatEntero(Number(f.factor))} pts/kg
+                    </td>
+                    <td className={`${TD_CLASS} tabular-nums`}>
+                      {formatFecha(f.vigenteDesde)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

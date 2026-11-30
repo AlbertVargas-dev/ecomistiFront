@@ -1,22 +1,34 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { Check, Copy, Download, RefreshCw } from 'lucide-react'
 import { api, mensajeError } from '../../lib/api.js'
+import { useAuth } from '../../context/useAuth.js'
+import { labelRol } from '../../lib/formato.js'
+import { MarcaEcoMisti } from '../../components/MarcaEcoMisti.jsx'
+import {
+  AlertBanner,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  PageHeader,
+} from '../../components/ui.jsx'
 
 /**
- * Mi QR: genera la imagen QR real del qrCode (UUID) con la librería `qrcode`.
- * El recolector la escanea y el backend recibe el UUID como texto.
+ * Credencial digital Mi QR: genera la imagen QR real del UUID del usuario.
  */
 export default function MiQr() {
+  const { user } = useAuth()
   const [qr, setQr] = useState('')
   const [imagen, setImagen] = useState('')
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
+  const [copiado, setCopiado] = useState(false)
 
   async function generarImagen(codigo) {
     const url = await QRCode.toDataURL(codigo, {
       width: 320,
       margin: 2,
-      color: { dark: '#111827', light: '#ffffff' },
+      color: { dark: '#171717', light: '#ffffff' },
     })
     setImagen(url)
   }
@@ -38,7 +50,7 @@ export default function MiQr() {
       const { data } = await api.post('/usuarios/me/regenerar-qr')
       setQr(data.qrCode)
       await generarImagen(data.qrCode)
-      setMsg('QR regenerado. El anterior ya no funciona.')
+      setMsg('Código regenerado. El QR anterior quedó deshabilitado.')
     } catch (err) {
       setError(mensajeError(err))
     }
@@ -47,53 +59,107 @@ export default function MiQr() {
   function descargar() {
     const a = document.createElement('a')
     a.href = imagen
-    a.download = 'mi-qr.png'
+    a.download = 'credencial-ecomisti-qr.png'
     a.click()
+  }
+
+  async function copiarCodigo() {
+    if (!qr || !navigator.clipboard) return
+    await navigator.clipboard.writeText(qr).catch(() => {})
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 1800)
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Mi QR</h1>
-      <p className="text-sm text-gray-500">
-        Mostrá este código al recolector cuando entregues residuos
-      </p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
-      <div className="mt-6 max-w-sm rounded-2xl bg-white p-6 text-center shadow-sm">
-        {imagen ? (
-          <img
-            src={imagen}
-            alt="Código QR de EcoMisti"
-            className="mx-auto h-56 w-56 rounded-xl"
-          />
-        ) : (
-          <div className="mx-auto flex h-56 w-56 items-center justify-center rounded-xl bg-gray-100 text-sm text-gray-400">
-            Generando QR…
+      <PageHeader
+        titulo="Mi QR"
+        descripcion="Muestra esta credencial al recolector al entregar tus residuos"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
+
+      <div className="max-w-md">
+        <div className={`${CARD_CLASS} overflow-hidden`}>
+          {/* Cabecera de credencial cívica */}
+          <div className="flex items-center justify-between border-b border-ink/8 bg-subtle/60 px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <MarcaEcoMisti size={24} />
+              <div className="leading-tight">
+                <p className="text-sm font-semibold text-ink">Credencial EcoMisti</p>
+                <p className="text-xs text-ink-muted">Arequipa, Perú</p>
+              </div>
+            </div>
+            <span className="rounded-md border border-ink/8 bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary">
+              {labelRol(user?.rol) || 'Ciudadano'}
+            </span>
           </div>
-        )}
-        <p className="mt-3 break-all font-mono text-xs text-gray-500">{qr}</p>
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={descargar}
-            disabled={!imagen}
-            className="flex-1 rounded-lg border px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
-          >
-            Descargar PNG
-          </button>
-          <button
-            onClick={regenerar}
-            className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-          >
-            Regenerar QR
-          </button>
+
+          <div className="p-6 text-center">
+            {user?.nombres && (
+              <p className="mb-4 text-sm font-medium text-ink">
+                {user.nombres} {user.apellidos || ''}
+              </p>
+            )}
+
+            <div className="mx-auto inline-flex items-center justify-center rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              {imagen ? (
+                <img
+                  src={imagen}
+                  alt="Código QR de EcoMisti"
+                  className="h-56 w-56 rounded-lg"
+                />
+              ) : (
+                <div className="flex h-56 w-56 items-center justify-center rounded-lg bg-subtle text-sm text-ink-muted">
+                  Generando código…
+                </div>
+              )}
+            </div>
+
+            {qr && (
+              <div className="mt-5 flex items-center justify-between gap-2 rounded-lg border border-ink/8 bg-page px-3 py-2 text-left">
+                <code className="truncate font-mono text-xs text-ink-secondary">{qr}</code>
+                <button
+                  type="button"
+                  onClick={copiarCodigo}
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink"
+                >
+                  {copiado ? (
+                    <>
+                      <Check size={13} strokeWidth={1.5} className="text-accent-ink" />
+                      Copiado
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={13} strokeWidth={1.5} />
+                      Copiar
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={descargar}
+                disabled={!imagen}
+                className={BTN_SECONDARY}
+              >
+                <Download size={15} strokeWidth={1.5} className="text-ink-muted" />
+                Descargar PNG
+              </button>
+              <button type="button" onClick={regenerar} className={BTN_PRIMARY}>
+                <RefreshCw size={15} strokeWidth={1.5} />
+                Regenerar QR
+              </button>
+            </div>
+
+            <p className="mt-4 text-xs text-ink-muted">
+              Al regenerar el código, el QR anterior queda inválido de inmediato.
+            </p>
+          </div>
         </div>
-        <p className="mt-2 text-xs text-gray-400">
-          Al regenerar, el QR anterior queda inválido al instante.
-        </p>
       </div>
     </div>
   )

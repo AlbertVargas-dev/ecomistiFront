@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
 import { api, exportarReporte, mensajeError } from '../../lib/api.js'
+import { formatEntero, formatKg, labelResiduo } from '../../lib/formato.js'
+import {
+  AlertBanner,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  EmptyState,
+  INPUT_CLASS,
+  PageHeader,
+} from '../../components/ui.jsx'
 
 function hoy(offset = 0) {
   const d = new Date()
@@ -54,93 +65,131 @@ export default function Reportes() {
     }
   }
 
-  const campo =
-    'rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-emerald-500'
+  const maxTipoKg = Math.max(1, ...(reporte?.porTipo?.map((r) => r.kg) || [1]))
+  const maxRecPts = Math.max(1, ...(reporte?.topRecolectores?.map((r) => r.puntos) || [1]))
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Reportes</h1>
-          <p className="text-sm text-gray-500">Agregados de recolección y exportación</p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => exportar('csv')}
-            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
-          >
-            Exportar CSV
-          </button>
-          <button
-            onClick={() => exportar('xlsx')}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-          >
-            Exportar XLSX
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        titulo="Reportes"
+        descripcion="Agregados de recolección por período y distrito"
+        acciones={
+          <>
+            <button type="button" onClick={() => exportar('csv')} className={BTN_SECONDARY}>
+              <Download size={15} strokeWidth={1.5} className="text-ink-muted" />
+              Exportar CSV
+            </button>
+            <button type="button" onClick={() => exportar('xlsx')} className={BTN_PRIMARY}>
+              <Download size={15} strokeWidth={1.5} />
+              Exportar XLSX
+            </button>
+          </>
+        }
+      />
 
       <form
-        className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 text-sm shadow-sm"
+        className={`${CARD_CLASS} mb-6 flex flex-wrap items-center gap-2 p-4`}
         onSubmit={(e) => {
           e.preventDefault()
           cargar()
         }}
       >
-        <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className={campo} />
-        <span>–</span>
-        <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className={campo} />
+        <input
+          type="date"
+          aria-label="Fecha inicial"
+          value={desde}
+          onChange={(e) => setDesde(e.target.value)}
+          className={`${INPUT_CLASS} w-auto font-mono text-xs tabular-nums`}
+        />
+        <span className="text-xs text-ink-muted">a</span>
+        <input
+          type="date"
+          aria-label="Fecha final"
+          value={hasta}
+          onChange={(e) => setHasta(e.target.value)}
+          className={`${INPUT_CLASS} w-auto font-mono text-xs tabular-nums`}
+        />
         <input
           value={distrito}
           onChange={(e) => setDistrito(e.target.value)}
-          placeholder="Zona / distrito (ej. Paucarpata)"
-          className={campo}
+          placeholder="Zona o distrito (ej. Paucarpata)"
+          className={`${INPUT_CLASS} w-60`}
         />
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-600 px-4 py-1.5 font-medium text-white hover:bg-emerald-700"
-        >
+        <button type="submit" className={BTN_PRIMARY}>
           Aplicar
         </button>
         {reporte && (
-          <span className="ml-auto text-gray-500">
-            Total: <b>{reporte.totalKg.toFixed(1)} kg</b>
+          <span className="ml-auto font-mono text-xs tabular-nums text-ink-secondary">
+            Total del período:{' '}
+            <span className="font-medium text-ink">{formatKg(reporte.totalKg)} kg</span>
           </span>
         )}
       </form>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
+      <AlertBanner tipo="error">{error}</AlertBanner>
 
       {reporte && (
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800">Kg por tipo</h2>
-            <ul className="mt-3 space-y-2 text-sm text-gray-700">
-              {reporte.porTipo.map((r) => (
-                <li key={r.tipoResiduo} className="flex justify-between">
-                  <span>{r.tipoResiduo}</span>
-                  <b>
-                    {r.kg.toFixed(1)} kg · {r.puntos} pts · {r.entregas} entregas
-                  </b>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800">Top recolectores</h2>
-            <ul className="mt-3 space-y-2 text-sm text-gray-700">
-              {reporte.topRecolectores.map((r) => (
-                <li key={r.recolectorId} className="flex justify-between">
-                  <span>{r.nombre}</span>
-                  <b>
-                    {r.puntos} pts · {r.entregas} entregas
-                  </b>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className={`${CARD_CLASS} p-6`}>
+            <h2 className="text-[15px] font-medium text-ink">Kilogramos por tipo</h2>
+            {reporte.porTipo.length === 0 ? (
+              <EmptyState>Sin recolecciones en el rango seleccionado</EmptyState>
+            ) : (
+              <ul className="mt-5 space-y-4">
+                {reporte.porTipo.map((r, idx) => {
+                  const pct = Math.max(4, Math.round((r.kg / maxTipoKg) * 100))
+                  return (
+                    <li key={r.tipoResiduo}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-medium text-ink">
+                          {labelResiduo(r.tipoResiduo)}
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-ink-secondary">
+                          {formatKg(r.kg)} kg · {formatEntero(r.puntos)} pts ·{' '}
+                          {formatEntero(r.entregas)} entregas
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                        <div
+                          className={`h-full rounded-full ${idx === 0 ? 'bg-accent' : 'bg-ink/30'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className={`${CARD_CLASS} p-6`}>
+            <h2 className="text-[15px] font-medium text-ink">Top recolectores</h2>
+            {reporte.topRecolectores.length === 0 ? (
+              <EmptyState>Sin actividad de recolectores en este rango</EmptyState>
+            ) : (
+              <ul className="mt-5 space-y-4">
+                {reporte.topRecolectores.map((r, idx) => {
+                  const pct = Math.max(4, Math.round((r.puntos / maxRecPts) * 100))
+                  return (
+                    <li key={r.recolectorId}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-medium text-ink">{r.nombre}</span>
+                        <span className="font-mono text-xs tabular-nums text-ink-secondary">
+                          {formatEntero(r.puntos)} pts · {formatEntero(r.entregas)} entregas
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                        <div
+                          className={`h-full rounded-full ${idx === 0 ? 'bg-accent' : 'bg-ink/25'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
         </div>
       )}
     </div>

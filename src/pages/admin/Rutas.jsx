@@ -1,13 +1,33 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero } from '../../lib/formato.js'
 import Modal from '../../components/Modal.jsx'
+import {
+  AlertBanner,
+  BTN_GHOST,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  EmptyState,
+  INPUT_CLASS,
+  PageHeader,
+  SELECT_CLASS,
+  StatusBadge,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 const VACIO = { nombre: '', zona: '', recolectorId: '', estado: 'ACTIVA' }
 
-function FormRuta({ inicial, recolectores, textoBoton, onGuardar, onCancelar, enModal = false }) {
+function FormRuta({
+  inicial,
+  recolectores,
+  textoBoton,
+  onGuardar,
+  onCancelar,
+  enModal = false,
+}) {
   const [form, setForm] = useState(inicial)
-  const input =
-    'mt-1 w-full rounded-lg border px-3 py-2 outline-none focus:border-emerald-500'
 
   async function submit(e) {
     e.preventDefault()
@@ -20,38 +40,38 @@ function FormRuta({ inicial, recolectores, textoBoton, onGuardar, onCancelar, en
       onSubmit={submit}
       className={
         enModal
-          ? 'grid gap-3 md:grid-cols-2'
-          : 'mt-6 grid gap-3 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-2'
+          ? 'grid gap-4 md:grid-cols-2'
+          : `${CARD_CLASS} mb-6 grid gap-4 p-6 md:grid-cols-2`
       }
     >
       {!enModal && (
-        <h2 className="font-semibold text-gray-800 md:col-span-2">Nueva ruta</h2>
+        <h2 className="text-[15px] font-medium text-ink md:col-span-2">Nueva ruta</h2>
       )}
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Nombre
         <input
           value={form.nombre}
           onChange={(e) => setForm({ ...form, nombre: e.target.value })}
           required
           placeholder="Ruta Sur 1"
-          className={input}
+          className={`${INPUT_CLASS} mt-1.5`}
         />
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Zona
         <input
           value={form.zona}
           onChange={(e) => setForm({ ...form, zona: e.target.value })}
           placeholder="Paucarpata"
-          className={input}
+          className={`${INPUT_CLASS} mt-1.5`}
         />
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Recolector asignado
         <select
           value={form.recolectorId}
           onChange={(e) => setForm({ ...form, recolectorId: e.target.value })}
-          className={input}
+          className={`${SELECT_CLASS} mt-1.5 w-full`}
         >
           <option value="">Sin asignar</option>
           {recolectores.map((r) => (
@@ -61,30 +81,23 @@ function FormRuta({ inicial, recolectores, textoBoton, onGuardar, onCancelar, en
           ))}
         </select>
       </label>
-      <label className="text-sm font-medium text-gray-700">
+      <label className="block text-[13px] font-medium text-ink-secondary">
         Estado
         <select
           value={form.estado}
           onChange={(e) => setForm({ ...form, estado: e.target.value })}
-          className={input}
+          className={`${SELECT_CLASS} mt-1.5 w-full`}
         >
           <option value="ACTIVA">Activa</option>
           <option value="SUSPENDIDA">Suspendida</option>
         </select>
       </label>
-      <div className="flex gap-2 md:col-span-2">
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-        >
+      <div className="flex items-center gap-2 pt-1 md:col-span-2">
+        <button type="submit" className={BTN_PRIMARY}>
           {textoBoton}
         </button>
         {onCancelar && (
-          <button
-            type="button"
-            onClick={onCancelar}
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={onCancelar} className={BTN_SECONDARY}>
             Cancelar
           </button>
         )}
@@ -93,7 +106,6 @@ function FormRuta({ inicial, recolectores, textoBoton, onGuardar, onCancelar, en
   )
 }
 
-/** Rutas: lista + crear/editar en modal con recolector asignado. */
 export default function Rutas() {
   const [rutas, setRutas] = useState([])
   const [recolectores, setRecolectores] = useState([])
@@ -140,12 +152,9 @@ export default function Rutas() {
         recolectorId: form.recolectorId || undefined,
         estado: form.estado,
       }
-      if (idEdicion) {
-        await api.patch(`/admin/rutas/${idEdicion}`, payload)
-      } else {
-        await api.post('/admin/rutas', payload)
-      }
-      setMsg(idEdicion ? 'Ruta actualizada.' : 'Ruta creada.')
+      if (idEdicion) await api.patch(`/admin/rutas/${idEdicion}`, payload)
+      else await api.post('/admin/rutas', payload)
+      setMsg(idEdicion ? 'Ruta actualizada' : 'Ruta creada')
       setEditando(null)
       cargar()
       return true
@@ -161,14 +170,12 @@ export default function Rutas() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Rutas</h1>
-      <p className="text-sm text-gray-500">Recorridos y recolectores asignados</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
+      <PageHeader
+        titulo="Rutas"
+        descripcion="Recorridos municipales y recolectores asignados"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
 
       <FormRuta
         inicial={VACIO}
@@ -207,53 +214,61 @@ export default function Rutas() {
         )}
       </Modal>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Ruta</th>
-              <th className="px-5 py-3">Zona</th>
-              <th className="px-5 py-3">Recolector</th>
-              <th className="px-5 py-3">Entregas</th>
-              <th className="px-5 py-3">Estado</th>
-              <th className="px-5 py-3"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rutas.map((r) => (
-              <tr key={r.id} className="border-t text-gray-700">
-                <td className="px-5 py-3 font-medium">{r.nombre}</td>
-                <td className="px-5 py-3">{r.zona || '—'}</td>
-                <td className="px-5 py-3">
-                  {r.recolector ? `${r.recolector.nombres} ${r.recolector.apellidos}` : '—'}
-                </td>
-                <td className="px-5 py-3">{r._count?.entregas ?? 0}</td>
-                <td className="px-5 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      r.estado === 'ACTIVA'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-gray-100 text-gray-500'
-                    }`}
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {rutas.length === 0 ? (
+          <EmptyState>No hay rutas registradas</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Ruta</th>
+                  <th className={TH_CLASS}>Zona</th>
+                  <th className={TH_CLASS}>Recolector</th>
+                  <th className={`${TH_CLASS} text-right`}>Entregas</th>
+                  <th className={TH_CLASS}>Estado</th>
+                  <th className={`${TH_CLASS} text-right`}>Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {rutas.map((r) => (
+                  <tr
+                    key={r.id}
+                    className="transition-colors duration-150 hover:bg-page"
                   >
-                    {r.estado}
-                  </span>
-                </td>
-                <td className="px-5 py-3">
-                  <button
-                    onClick={() => {
-                      setErrorModal('')
-                      setEditando(r.id)
-                    }}
-                    className="text-sm font-medium text-emerald-600"
-                  >
-                    Editar
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <td className={`${TD_CLASS} font-medium text-ink`}>{r.nombre}</td>
+                    <td className={TD_CLASS}>{r.zona || '—'}</td>
+                    <td className={TD_CLASS}>
+                      {r.recolector
+                        ? `${r.recolector.nombres} ${r.recolector.apellidos}`
+                        : '—'}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums`}>
+                      {formatEntero(r._count?.entregas ?? 0)}
+                    </td>
+                    <td className={TD_CLASS}>
+                      <StatusBadge tono={r.estado === 'ACTIVA' ? 'ok' : 'neutral'}>
+                        {r.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}
+                      </StatusBadge>
+                    </td>
+                    <td className={`${TD_CLASS} text-right`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErrorModal('')
+                          setEditando(r.id)
+                        }}
+                        className={BTN_GHOST}
+                      >
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

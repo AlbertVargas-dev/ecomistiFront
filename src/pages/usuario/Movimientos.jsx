@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import {
+  formatEntero,
+  formatFechaHora,
+  labelMovimiento,
+} from '../../lib/formato.js'
+import {
+  AlertBanner,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 export default function Movimientos() {
   const [movimientos, setMovimientos] = useState([])
@@ -14,41 +27,53 @@ export default function Movimientos() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Movimientos</h1>
-      <p className="text-sm text-gray-500">Historial de tus EcoPuntos (ledger)</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Fecha</th>
-              <th className="px-5 py-3">Tipo</th>
-              <th className="px-5 py-3">Monto</th>
-              <th className="px-5 py-3">Saldo posterior</th>
-            </tr>
-          </thead>
-          <tbody>
-            {movimientos.map((m) => (
-              <tr key={m.id} className="border-t text-gray-700">
-                <td className="px-5 py-3">
-                  {new Date(m.createdAt).toLocaleString('es-PE')}
-                </td>
-                <td className="px-5 py-3">{m.tipo}</td>
-                <td
-                  className={`px-5 py-3 font-semibold ${
-                    m.monto >= 0 ? 'text-emerald-600' : 'text-red-500'
-                  }`}
-                >
-                  {m.monto >= 0 ? '+' : ''}
-                  {m.monto}
-                </td>
-                <td className="px-5 py-3">{m.saldoPosterior}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <PageHeader
+        titulo="Movimientos"
+        descripcion="Historial completo de acreditaciones y canjes de EcoPuntos"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {movimientos.length === 0 && !error ? (
+          <EmptyState>Aún no hay movimientos registrados</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Fecha y hora</th>
+                  <th className={TH_CLASS}>Tipo</th>
+                  <th className={`${TH_CLASS} text-right`}>Variación</th>
+                  <th className={`${TH_CLASS} text-right`}>Saldo posterior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {movimientos.map((m) => (
+                  <tr
+                    key={m.id}
+                    className="transition-colors duration-150 hover:bg-page"
+                  >
+                    <td className={`${TD_CLASS} whitespace-nowrap tabular-nums text-ink`}>
+                      {formatFechaHora(m.createdAt)}
+                    </td>
+                    <td className={TD_CLASS}>{labelMovimiento(m.tipo)}</td>
+                    <td
+                      className={`${TD_CLASS} text-right font-mono font-medium tabular-nums ${
+                        m.monto >= 0 ? 'text-accent-ink' : 'text-[#b91c1c]'
+                      }`}
+                    >
+                      {m.monto >= 0 ? '+' : ''}
+                      {formatEntero(m.monto)}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums text-ink`}>
+                      {formatEntero(m.saldoPosterior)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

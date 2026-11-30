@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import {
+  formatEntero,
+  formatFechaHora,
+  formatKg,
+  labelResiduo,
+} from '../../lib/formato.js'
+import {
+  AlertBanner,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+  TD_CLASS,
+  TH_CLASS,
+} from '../../components/ui.jsx'
 
 export default function Entregas() {
   const [entregas, setEntregas] = useState([])
@@ -14,45 +28,55 @@ export default function Entregas() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Mis Entregas</h1>
-      <p className="text-sm text-gray-500">Residuos que entregaste y sus puntos</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase text-gray-400">
-              <th className="px-5 py-3">Fecha</th>
-              <th className="px-5 py-3">Detalles</th>
-              <th className="px-5 py-3">Peso total</th>
-              <th className="px-5 py-3">Puntos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entregas.map((e) => (
-              <tr key={e.id} className="border-t text-gray-700">
-                <td className="px-5 py-3">
-                  {new Date(e.fechaCaptura).toLocaleString('es-PE')}
-                </td>
-                <td className="px-5 py-3">
-                  {e.detalles
-                    ?.map((d) => `${d.tipoResiduo} ${d.pesoKg}kg`)
-                    .join(', ') || '—'}
-                </td>
-                <td className="px-5 py-3">
-                  {e.detalles
-                    ?.reduce((s, d) => s + Number(d.pesoKg), 0)
-                    .toFixed(1)}{' '}
-                  kg
-                </td>
-                <td className="px-5 py-3 font-semibold text-emerald-600">
-                  +{e.puntosTotales}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <PageHeader
+        titulo="Mis entregas"
+        descripcion="Residuos entregados y EcoPuntos acreditados"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        {entregas.length === 0 && !error ? (
+          <EmptyState>Aún no tienes entregas registradas</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink/8 bg-page/60">
+                  <th className={TH_CLASS}>Fecha y hora</th>
+                  <th className={TH_CLASS}>Detalle</th>
+                  <th className={`${TH_CLASS} text-right`}>Peso total</th>
+                  <th className={`${TH_CLASS} text-right`}>Puntos</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/6">
+                {entregas.map((e) => (
+                  <tr
+                    key={e.id}
+                    className="transition-colors duration-150 hover:bg-page"
+                  >
+                    <td className={`${TD_CLASS} whitespace-nowrap tabular-nums text-ink`}>
+                      {formatFechaHora(e.fechaCaptura)}
+                    </td>
+                    <td className={TD_CLASS}>
+                      {e.detalles
+                        ?.map((d) => `${labelResiduo(d.tipoResiduo)} ${formatKg(d.pesoKg)} kg`)
+                        .join(', ') || '—'}
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono tabular-nums text-ink`}>
+                      {formatKg(
+                        e.detalles?.reduce((s, d) => s + Number(d.pesoKg), 0) ?? 0,
+                      )}{' '}
+                      kg
+                    </td>
+                    <td className={`${TD_CLASS} text-right font-mono font-medium tabular-nums text-accent-ink`}>
+                      +{formatEntero(e.puntosTotales)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )
