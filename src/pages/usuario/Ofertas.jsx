@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeError } from '../../lib/api.js'
+import { formatEntero, formatFecha } from '../../lib/formato.js'
+import {
+  AlertBanner,
+  BTN_PRIMARY,
+  CARD_CLASS,
+  EmptyState,
+  PageHeader,
+} from '../../components/ui.jsx'
 
 export default function Ofertas() {
   const [ofertas, setOfertas] = useState([])
@@ -32,7 +40,7 @@ export default function Ofertas() {
     try {
       const { data } = await api.post(`/ofertas/${id}/canjear`)
       setMsg(
-        `¡Canjeado! Tu voucher es ${data.codigoVoucher} (vence el ${new Date(data.fechaVencimiento).toLocaleDateString('es-PE')}).`,
+        `Canje registrado. Tu código de voucher es ${data.codigoVoucher} y vence el ${formatFecha(data.fechaVencimiento)}.`,
       )
       cargar()
     } catch (err) {
@@ -42,37 +50,53 @@ export default function Ofertas() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">Recompensas</h1>
-      <p className="text-sm text-gray-500">Canjea tus EcoPuntos por premios</p>
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
-      )}
-      {msg && (
-        <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{msg}</p>
-      )}
-      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {ofertas.map((o) => (
-          <div key={o.id} className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800">{o.titulo}</h2>
-            <p className="text-sm text-gray-500">{o.descripcion}</p>
-            <p className="mt-2 text-sm font-bold text-emerald-600">
-              {o.costoPuntos} puntos
-            </p>
-            {o.stockDisponible != null && (
-              <p className="text-xs text-gray-400">Quedan {o.stockDisponible}</p>
-            )}
-            <button
-              onClick={() => canjear(o.id)}
-              className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+      <PageHeader
+        titulo="Recompensas"
+        descripcion="Canjea tus EcoPuntos por beneficios vigentes"
+      />
+      <AlertBanner tipo="error">{error}</AlertBanner>
+      <AlertBanner tipo="ok">{msg}</AlertBanner>
+
+      {ofertas.length === 0 && !error ? (
+        <div className={CARD_CLASS}>
+          <EmptyState>No hay recompensas disponibles en este momento</EmptyState>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {ofertas.map((o) => (
+            <article
+              key={o.id}
+              className={`${CARD_CLASS} flex flex-col justify-between p-5`}
             >
-              Canjear
-            </button>
-          </div>
-        ))}
-        {ofertas.length === 0 && !error && (
-          <p className="text-sm text-gray-400">No hay recompensas disponibles.</p>
-        )}
-      </div>
+              <div>
+                <h2 className="text-[15px] font-medium text-ink">{o.titulo}</h2>
+                <p className="mt-1.5 text-sm leading-5 text-ink-secondary">
+                  {o.descripcion}
+                </p>
+              </div>
+              <div className="mt-5 border-t border-ink/6 pt-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-base font-medium tabular-nums text-accent-ink">
+                    {formatEntero(o.costoPuntos)} pts
+                  </p>
+                  {o.stockDisponible != null && (
+                    <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      Quedan {formatEntero(o.stockDisponible)}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => canjear(o.id)}
+                  className={`${BTN_PRIMARY} mt-3 w-full`}
+                >
+                  Canjear
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
