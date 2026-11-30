@@ -66,7 +66,7 @@ const SECCIONES_ADMIN = [
       { to: '/ciudadanos', label: 'Ciudadanos', Icon: Users },
       { to: '/personal', label: 'Personal', Icon: UserCheck },
       { to: '/vehiculos', label: 'Vehículos', Icon: Truck },
-      { to: '/cooperativas', label: 'Cooperativas', Icon: Building2 },
+      //{ to: '/cooperativas', label: 'Cooperativas', Icon: Building2 },
       { to: '/perfil', label: 'Mi perfil', Icon: User },
     ],
   },
@@ -148,7 +148,7 @@ export default function Layout() {
       .then(({ data }) => {
         if (activo) setNotificaciones(Array.isArray(data) ? data : [])
       })
-      .catch(() => {})
+      .catch(() => { })
     return () => {
       activo = false
     }
@@ -186,8 +186,8 @@ export default function Layout() {
 
   const totalResultados = resultados
     ? (resultados.usuarios?.length || 0) +
-      (resultados.vouchers?.length || 0) +
-      (resultados.puntos?.length || 0)
+    (resultados.vouchers?.length || 0) +
+    (resultados.puntos?.length || 0)
     : 0
 
   return (
@@ -200,9 +200,8 @@ export default function Layout() {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r border-ink/8 bg-subtle transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
-          menuAbierto ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r border-ink/8 bg-subtle transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${menuAbierto ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-ink/8 px-4">
           <div className="flex items-center gap-2.5">
@@ -240,10 +239,9 @@ export default function Layout() {
                       end={item.end}
                       onClick={() => setMenuAbierto(false)}
                       className={({ isActive }) =>
-                        `flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-[background-color,color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 ${
-                          isActive
-                            ? 'border border-ink/8 bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                            : 'border border-transparent text-ink-secondary hover:bg-raised/70 hover:text-ink'
+                        `flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-[background-color,color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 ${isActive
+                          ? 'border border-ink/8 bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                          : 'border border-transparent text-ink-secondary hover:bg-raised/70 hover:text-ink'
                         }`
                       }
                     >
@@ -433,9 +431,8 @@ export default function Layout() {
                             key={n.id}
                             type="button"
                             onClick={() => marcarLeida(n)}
-                            className={`block w-full rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 hover:bg-subtle ${
-                              n.leida ? 'text-ink-muted' : 'text-ink'
-                            }`}
+                            className={`block w-full rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 hover:bg-subtle ${n.leida ? 'text-ink-muted' : 'text-ink'
+                              }`}
                           >
                             <p className="font-medium">{n.titulo}</p>
                             <p className="mt-0.5 text-xs text-ink-secondary">
